@@ -1,0 +1,86 @@
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+body {
+  margin: 0;
+  background: #1b2845;
+  font-family: system-ui, sans-serif;
+  display: flex;
+  justify-content: center;
+  min-height: 100vh;
+  color: #fff;
+}
+.app {
+  width: 100%;
+  max-width: 440px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px;
+  gap: 12px;
+}
+.hud {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  background: #274060;
+  border: 3px solid #f4b400;
+  border-radius: 16px;
+  padding: 8px;
+}
+.box { text-align: center; }
+.label { font-size: 12px; opacity: .85; }
+.moves { font-size: 28px; font-weight: 800; }
+.targets { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; font-size: 13px; }
+.target-pill { background: rgba(0,0,0,.3); padding: 2px 7px; border-radius: 999px; font-weight: 600; }
+.center-info { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.avatar {
+  width: 50px; height: 50px; border-radius: 14px;
+  background: #ffcf48; color: #222; font-size: 26px;
+  display: grid; place-items: center; border: 3px solid #fff;
+}
+.level-badge { font-size: 11px; color: #ffd166; font-weight: 700; }
+.board-wrap {
+  background: #335c67;
+  border: 4px solid #f4b400;
+  border-radius: 18px;
+  padding: 8px;
+}
+.board {
+  display: grid;
+  gap: 5px;
+  touch-action: manipulation;
+}
+.cell {
+  aspect-ratio: 1 / 1;
+  border-radius: 10px;
+  display: grid;
+  place-items: center;
+  font-size: 20px;
+  font-weight: 700;
+  user-select: none;
+  cursor: pointer;
+  transition: transform .12s ease, opacity .15s ease;
+}
+.cell:active { transform: scale(0.92); }
+.cell.empty { background: transparent; pointer-events: none; }
+.cell.c0 { background: #e63946; }
+.cell.c1 { background: #2a9d8f; }
+.cell.c2 { background: #3a86ff; }
+.cell.c3 { background: #ffb703; color: #222; }
+.cell.grass { background: #52b788; border: 2px solid #d8f3dc; }
+.cell.safe { background: #4a4e69; border: 2px solid #f4b400; color: #ffd166; }
+.cell.tnt { background: #d62828; border: 2px solid #fff; box-shadow: 0 0 8px #ff595e; }
+.cell.rocket { background: #8338ec; border: 2px solid #fff; box-shadow: 0 0 8px #b5179e; }
+.dock {
+  display: flex;
+  justify-content: space-around;
+  background: #274060;
+  border-radius: 16px;
+  padding: 8px;
+}
+.tool {
+  border: 0; border-radius: 12px; padding: 8px 16px;
+  font-size: 16px; font-weight: 700; background: #ffd166; color: #1b2845;
+  cursor: pointer;
+}
+.tool.active { outline: 3px solid #fff; transform: scale(1.05); }
