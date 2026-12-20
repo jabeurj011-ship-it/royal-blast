@@ -16,34 +16,54 @@ class Board {
     return r >= 0 && r < this.rows && c >= 0 && c < this.cols;
   }
 
+  areAdjacent(r1, c1, r2, c2) {
+    return Math.abs(r1 - r2) + Math.abs(c1 - c2) === 1;
+  }
+
   isMatchable(cell) {
     return cell && cell.kind === 'piece' && !cell.booster;
   }
 
-  findConnectedGroup(r, c) {
-    const start = this.grid[r][c];
-    if (!this.isMatchable(start)) return [];
-    const targetColor = start.color;
-    const visited = new Set();
-    const stack = [[r, c]];
-    const group = [];
+  findMatch3Runs() {
+    const runs = [];
 
-    while (stack.length) {
-      const [cr, cc] = stack.pop();
-      const key = `${cr},${cc}`;
-      if (visited.has(key)) continue;
-      visited.add(key);
-
-      const cell = this.grid[cr][cc];
-      if (this.isMatchable(cell) && cell.color === targetColor) {
-        group.push([cr, cc]);
-        [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr, dc]) => {
-          const nr = cr + dr, nc = cc + dc;
-          if (this.inBounds(nr, nc)) stack.push([nr, nc]);
-        });
+    for (let r = 0; r < this.rows; r++) {
+      let c = 0;
+      while (c < this.cols) {
+        const start = this.grid[r][c];
+        if (!this.isMatchable(start)) { c++; continue; }
+        let end = c + 1;
+        while (end < this.cols && this.isMatchable(this.grid[r][end]) && this.grid[r][end].color === start.color) {
+          end++;
+        }
+        if (end - c >= 3) {
+          const cells = [];
+          for (let k = c; k < end; k++) cells.push([r, k]);
+          runs.push({ dir: 'h', color: start.color, cells });
+        }
+        c = end;
       }
     }
-    return group;
+
+    for (let c = 0; c < this.cols; c++) {
+      let r = 0;
+      while (r < this.rows) {
+        const start = this.grid[r][c];
+        if (!this.isMatchable(start)) { r++; continue; }
+        let end = r + 1;
+        while (end < this.rows && this.isMatchable(this.grid[end][c]) && this.grid[end][c].color === start.color) {
+          end++;
+        }
+        if (end - r >= 3) {
+          const cells = [];
+          for (let k = r; k < end; k++) cells.push([k, c]);
+          runs.push({ dir: 'v', color: start.color, cells });
+        }
+        r = end;
+      }
+    }
+
+    return runs;
   }
 
   findAdjacentBooster(r, c) {

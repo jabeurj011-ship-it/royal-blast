@@ -2,16 +2,17 @@
 body {
   margin: 0;
   background: #1b2845;
-  font-family: system-ui, sans-serif;
+  font-family: system-ui, -apple-system, sans-serif;
   display: flex;
   justify-content: center;
   min-height: 100dvh;
   color: #fff;
+  overflow: hidden;
 }
 .app {
   width: 100%;
   max-width: 440px;
-  min-height: 100dvh;
+  height: 100dvh;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -33,13 +34,16 @@ body {
 .label { font-size: 11px; opacity: .85; }
 .moves { font-size: 24px; font-weight: 800; line-height: 1.1; }
 .targets { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; font-size: 12px; }
-.target-pill { background: rgba(0,0,0,.32); padding: 2px 7px; border-radius: 999px; font-weight: 600; }
+.target-pill { background: rgba(0,0,0,.35); padding: 2px 8px; border-radius: 999px; font-weight: 600; }
+.target-pill.done { background: #2a9d8f; color: #fff; }
 .center-info { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .avatar {
   width: 44px; height: 44px; border-radius: 12px;
   background: #ffcf48; color: #222; font-size: 24px;
   display: grid; place-items: center; border: 2px solid #fff;
+  transition: transform .15s ease;
 }
+.avatar.pop { transform: scale(1.18); }
 .level-badge { font-size: 10px; color: #ffd166; font-weight: 700; }
 .board-wrap {
   background: #335c67;
@@ -57,7 +61,7 @@ body {
   gap: 4px;
   width: 100%;
   max-height: 100%;
-  touch-action: manipulation;
+  touch-action: none;
 }
 .cell {
   aspect-ratio: 1 / 1;
@@ -68,7 +72,7 @@ body {
   font-weight: 700;
   user-select: none;
   cursor: pointer;
-  transition: transform .12s ease, opacity .15s ease, box-shadow .12s ease;
+  transition: transform .14s ease, opacity .15s ease, box-shadow .12s ease;
 }
 .cell:active { transform: scale(0.92); }
 .cell.selected {
@@ -96,8 +100,9 @@ body {
   flex-shrink: 0;
 }
 .tool {
-  border: 0; border-radius: 11px; padding: 7px 14px;
+  border: 0; border-radius: 11px; padding: 7px 16px;
   font-size: 15px; font-weight: 700; background: #ffd166; color: #1b2845;
   cursor: pointer;
+  transition: transform .12s ease;
 }
-.tool.active { outline: 3px solid #fff; transform: scale(1.05); }
+.tool.active { outline: 3px solid #fff; transform: scale(1.06); }
