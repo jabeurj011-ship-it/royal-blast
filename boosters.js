@@ -15,8 +15,13 @@ const Boosters = {
           if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) toCheck.push([nr, nc]);
         }
       }
-    } else if (type === 'rocket') {
+    } else if (type === 'rocket_h') {
       for (let nc = 0; nc < cols; nc++) toCheck.push([r, nc]);
+    } else if (type === 'rocket_v') {
+      for (let nr = 0; nr < rows; nr++) toCheck.push([nr, c]);
+    } else if (type === 'combo_cross') {
+      for (let nc = 0; nc < cols; nc++) toCheck.push([r, nc]);
+      for (let nr = 0; nr < rows; nr++) toCheck.push([nr, c]);
     } else if (type === 'combo_tnt_rocket') {
       for (let dr = -1; dr <= 1; dr++) {
         const nr = r + dr;
@@ -26,6 +31,13 @@ const Boosters = {
         const nc = c + dc;
         if (nc >= 0 && nc < cols) for (let nr = 0; nr < rows; nr++) toCheck.push([nr, nc]);
       }
+    } else if (type === 'combo_mega_tnt') {
+      for (let dr = -2; dr <= 2; dr++) {
+        for (let dc = -2; dc <= 2; dc++) {
+          const nr = r + dr, nc = c + dc;
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) toCheck.push([nr, nc]);
+        }
+      }
     } else if (type === 'disco') {
       const colorToClear = targetColor !== null
         ? targetColor
@@ -34,6 +46,13 @@ const Boosters = {
         for (let nc = 0; nc < cols; nc++) {
           const cell = grid[nr][nc];
           if (cell && cell.kind === 'piece' && cell.color === colorToClear) toCheck.push([nr, nc]);
+        }
+      }
+    } else if (type === 'combo_disco_all') {
+      for (let nr = 0; nr < rows; nr++) {
+        for (let nc = 0; nc < cols; nc++) {
+          const cell = grid[nr][nc];
+          if (cell && cell.kind !== 'empty') toCheck.push([nr, nc]);
         }
       }
     }

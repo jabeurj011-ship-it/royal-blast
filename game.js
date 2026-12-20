@@ -100,7 +100,6 @@ class Game {
       }
     };
 
-    // Touch events (most reliable on Android Chrome)
     boardEl.addEventListener('touchstart', (e) => {
       if (!e.touches.length) return;
       e.preventDefault();
@@ -119,7 +118,6 @@ class Game {
       endDrag(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
     }, { passive: false });
 
-    // Mouse fallback for desktop testing
     boardEl.addEventListener('mousedown', (e) => startDrag(e.clientX, e.clientY));
     window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
     window.addEventListener('mouseup', (e) => endDrag(e.clientX, e.clientY));
@@ -156,24 +154,18 @@ class Game {
       return;
     }
 
-    if (cell.kind === 'piece' && cell.booster) {
-      const adj = this.board.findAdjacentBooster(r, c);
-      const cleared = new Set([`${r},${c}`]);
-      if (adj) {
-        cleared.add(`${adj.r},${adj.c}`);
-        Boosters.trigger(this.board, r, c, 'combo_tnt_rocket', cleared);
-      } else {
-        Boosters.trigger(this.board, r, c, cell.booster, cleared);
-      }
-      this.selected = null;
-      this.resolveMove([...cleared].map(k => k.split(',').map(Number)), true);
-      return;
-    }
-
     this.dragStart = { r, c, x, y, swiped: false };
   }
 
   onCellTap(r, c) {
+    const cell = this.board.grid[r][c];
+    if (cell && cell.kind === 'piece' && cell.booster && !this.selected) {
+      const cleared = new Set();
+      Boosters.trigger(this.board, r, c, cell.booster, cleared);
+      this.resolveMove([...cleared].map(k => k.split(',').map(Number)), true);
+      return;
+    }
+
     if (!this.selected) {
       this.selected = { r, c };
       this.render();
@@ -200,17 +192,56 @@ class Game {
     if (!a || !b || a.kind !== 'piece' || b.kind !== 'piece') return;
 
     this.swapCells(r1, c1, r2, c2);
-    const runs = this.board.findMatch3Runs();
 
+    const combo = this.detectBoosterCombo(a, b, r2, c2);
+    if (combo) {
+      this.moves--;
+      this.pulseAvatar();
+      const cleared = new Set();
+      Boosters.trigger(this.board, combo.r, combo.c, combo.mode, cleared, new Set(), combo.targetColor);
+      this.resolveMove([...cleared].map(k => k.split(',').map(Number)), false);
+      return;
+    }
+
+    const runs = this.board.findMatch3Runs();
     if (runs.length === 0) {
       this.swapCells(r1, c1, r2, c2);
       this.render();
+      this.shakeCells([[r1, c1], [r2, c2]]);
       return;
     }
 
     this.moves--;
     this.pulseAvatar();
     this.processRuns(runs, { r: r2, c: c2 });
+  }
+
+  detectBoosterCombo(a, b, r, c) {
+    const ba = a.booster;
+    const bb = b.booster;
+    if (!ba && !bb) return null;
+
+    if (ba === 'disco' && bb === 'disco') return { r, c, mode: 'combo_disco_all', targetColor: null };
+    if (ba === 'disco') return { r, c, mode: 'disco', targetColor: b.color };
+    if (bb === 'disco') return { r, c, mode: 'disco', targetColor: a.color };
+
+    const isRocketA = ba === 'rocket_h' || ba === 'rocket_v';
+    const isRocketB = bb === 'rocket_h' || bb === 'rocket_v';
+    if (isRocketA && isRocketB) return { r, c, mode: 'combo_cross', targetColor: null };
+    if ((ba === 'tnt' && isRocketB) || (bb === 'tnt' && isRocketA)) return { r, c, mode: 'combo_tnt_rocket', targetColor: null };
+    if (ba === 'tnt' && bb === 'tnt') return { r, c, mode: 'combo_mega_tnt', targetColor: null };
+
+    return null;
+  }
+
+  shakeCells(coords) {
+    coords.forEach(([r, c]) => {
+      const el = document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+      if (el) {
+        el.classList.add('invalid-shake');
+        setTimeout(() => el.classList.remove('invalid-shake'), 260);
+      }
+    });
   }
 
   pulseAvatar() {
@@ -233,22 +264,24 @@ class Game {
     runs.forEach(run => {
       run.cells.forEach(([r, c]) => cleared.add(`${r},${c}`));
       const len = run.cells.length;
+      const anchor = run.cells.find(([r, c]) => r === pivot.r && c === pivot.c) || run.cells[Math.floor(len / 2)];
       if (len >= 5) {
-        const anchor = run.cells.find(([r, c]) => r === pivot.r && c === pivot.c) || run.cells[Math.floor(len / 2)];
-        spawns.push({ r: anchor[0], c: anchor[1], type: 'disco' });
+        spawns.push({ r: anchor[0], c: anchor[1], type: 'disco', color: run.color });
       } else if (len === 4) {
-        const anchor = run.cells.find(([r, c]) => r === pivot.r && c === pivot.c) || run.cells[1];
-        spawns.push({ r: anchor[0], c: anchor[1], type: 'rocket' });
+        const type = run.dir === 'h' ? 'rocket_v' : 'rocket_h';
+        spawns.push({ r: anchor[0], c: anchor[1], type, color: run.color });
       }
     });
 
     if (runs.length >= 2 && spawns.length === 0) {
-      spawns.push({ r: pivot.r, c: pivot.c, type: 'tnt' });
+      spawns.push({ r: pivot.r, c: pivot.c, type: 'tnt', color: runs[0].color });
     }
 
-    this.applyClearAndGravity([...cleared].map(k => k.split(',').map(Number)), spawns);
+    const coords = [...cleared].map(k => k.split(',').map(Number));
+    this.animateClear(coords);
 
     setTimeout(() => {
+      this.applyClearAndGravity(coords, spawns);
       const nextRuns = this.board.findMatch3Runs();
       if (nextRuns.length > 0) {
         this.processRuns(nextRuns, nextRuns[0].cells[0]);
@@ -260,11 +293,21 @@ class Game {
     }, 150);
   }
 
+  animateClear(coords) {
+    coords.forEach(([r, c]) => {
+      const el = document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+      if (el) el.classList.add('pop-clear');
+    });
+  }
+
   resolveMove(cells, spendMove) {
-    this.applyClearAndGravity(cells, []);
-    if (spendMove) this.moves--;
-    this.render();
-    this.checkEnd();
+    this.animateClear(cells);
+    setTimeout(() => {
+      this.applyClearAndGravity(cells, []);
+      if (spendMove) this.moves--;
+      this.render();
+      this.checkEnd();
+    }, 120);
   }
 
   applyClearAndGravity(cells, spawns) {
@@ -292,7 +335,7 @@ class Game {
       if (this.board.inBounds(sp.r, sp.c)) {
         this.board.grid[sp.r][sp.c] = {
           kind: 'piece',
-          color: Math.floor(Math.random() * 4),
+          color: sp.color ?? Math.floor(Math.random() * 4),
           booster: sp.type,
           grass: false
         };
@@ -347,9 +390,12 @@ class Game {
           if (cell.booster === 'tnt') {
             div.classList.add('tnt');
             div.textContent = '💣';
-          } else if (cell.booster === 'rocket') {
-            div.classList.add('rocket');
-            div.textContent = '🚀';
+          } else if (cell.booster === 'rocket_h') {
+            div.classList.add('rocket_h');
+            div.textContent = '➡️';
+          } else if (cell.booster === 'rocket_v') {
+            div.classList.add('rocket_v');
+            div.textContent = '⬇️';
           } else if (cell.booster === 'disco') {
             div.classList.add('disco');
             div.textContent = '🪩';
