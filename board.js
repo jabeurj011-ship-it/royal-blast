@@ -16,9 +16,13 @@ class Board {
     return r >= 0 && r < this.rows && c >= 0 && c < this.cols;
   }
 
-  findGroup(r, c) {
+  isMatchable(cell) {
+    return cell && cell.kind === 'piece' && !cell.booster;
+  }
+
+  findConnectedGroup(r, c) {
     const start = this.grid[r][c];
-    if (!start || start.kind !== 'piece' || start.booster) return [];
+    if (!this.isMatchable(start)) return [];
     const targetColor = start.color;
     const visited = new Set();
     const stack = [[r, c]];
@@ -29,8 +33,9 @@ class Board {
       const key = `${cr},${cc}`;
       if (visited.has(key)) continue;
       visited.add(key);
+
       const cell = this.grid[cr][cc];
-      if (cell && cell.kind === 'piece' && !cell.booster && cell.color === targetColor) {
+      if (this.isMatchable(cell) && cell.color === targetColor) {
         group.push([cr, cc]);
         [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr, dc]) => {
           const nr = cr + dr, nc = cc + dc;
@@ -42,8 +47,7 @@ class Board {
   }
 
   findAdjacentBooster(r, c) {
-    const dirs = [[1,0],[-1,0],[0,1],[0,-1]];
-    for (const [dr, dc] of dirs) {
+    for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
       const nr = r + dr, nc = c + dc;
       if (this.inBounds(nr, nc)) {
         const cell = this.grid[nr][nc];

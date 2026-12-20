@@ -1,5 +1,5 @@
 const Boosters = {
-  trigger(board, r, c, type, cleared, processed = new Set()) {
+  trigger(board, r, c, type, cleared, processed = new Set(), targetColor = null) {
     const key = `${r},${c}`;
     if (processed.has(key)) return;
     processed.add(key);
@@ -12,36 +12,38 @@ const Boosters = {
       for (let dr = -1; dr <= 1; dr++) {
         for (let dc = -1; dc <= 1; dc++) {
           const nr = r + dr, nc = c + dc;
-          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) {
-            toCheck.push([nr, nc]);
-          }
+          if (nr >= 0 && nr < rows && nc >= 0 && nc < cols) toCheck.push([nr, nc]);
         }
       }
     } else if (type === 'rocket') {
       for (let nc = 0; nc < cols; nc++) toCheck.push([r, nc]);
     } else if (type === 'combo_tnt_rocket') {
-      // Cross explosion (3 rows + 3 cols)
       for (let dr = -1; dr <= 1; dr++) {
         const nr = r + dr;
-        if (nr >= 0 && nr < rows) {
-          for (let nc = 0; nc < cols; nc++) toCheck.push([nr, nc]);
-        }
+        if (nr >= 0 && nr < rows) for (let nc = 0; nc < cols; nc++) toCheck.push([nr, nc]);
       }
       for (let dc = -1; dc <= 1; dc++) {
         const nc = c + dc;
-        if (nc >= 0 && nc < cols) {
-          for (let nr = 0; nr < rows; nr++) toCheck.push([nr, nc]);
+        if (nc >= 0 && nc < cols) for (let nr = 0; nr < rows; nr++) toCheck.push([nr, nc]);
+      }
+    } else if (type === 'disco') {
+      const colorToClear = targetColor !== null
+        ? targetColor
+        : (grid[r][c] && grid[r][c].kind === 'piece' ? grid[r][c].color : 0);
+      for (let nr = 0; nr < rows; nr++) {
+        for (let nc = 0; nc < cols; nc++) {
+          const cell = grid[nr][nc];
+          if (cell && cell.kind === 'piece' && cell.color === colorToClear) toCheck.push([nr, nc]);
         }
       }
     }
 
-    // Chain reaction if another booster is hit
     toCheck.forEach(([nr, nc]) => {
       const nKey = `${nr},${nc}`;
       cleared.add(nKey);
       const cell = grid[nr][nc];
       if (cell && cell.kind === 'piece' && cell.booster && !processed.has(nKey)) {
-        this.trigger(board, nr, nc, cell.booster, cleared, processed);
+        this.trigger(board, nr, nc, cell.booster, cleared, processed, targetColor);
       }
     });
   }

@@ -1,8 +1,11 @@
+const TARGET_LABELS = { grass: 'عشب', safe: 'خزائن' };
+
 class Game {
   constructor() {
     this.levelIndex = this.loadProgress();
     this.tools = { hammer: 3, bomb: 2 };
     this.activeTool = null;
+    this.busy = false;
     this.bindUI();
     this.startLevel(this.levelIndex);
   }
@@ -23,12 +26,14 @@ class Game {
     this.moves = this.level.moves;
     this.collected = {};
     this.activeTool = null;
+    this.busy = false;
     this.render();
   }
 
   bindUI() {
     document.querySelectorAll('.tool[data-tool]').forEach(btn => {
       btn.addEventListener('click', () => {
+        if (this.busy) return;
         const tool = btn.dataset.tool;
         if (tool === 'reset') return this.startLevel(this.levelIndex);
         if (this.tools[tool] > 0) {
@@ -41,15 +46,14 @@ class Game {
 
   updateToolButtons() {
     document.querySelectorAll('.tool[data-tool]').forEach(btn => {
-      const tool = btn.dataset.tool;
-      btn.classList.toggle('active', tool === this.activeTool);
+      btn.classList.toggle('active', btn.dataset.tool === this.activeTool);
     });
     document.getElementById('hammer-count').textContent = this.tools.hammer;
     document.getElementById('bomb-count').textContent = this.tools.bomb;
   }
 
   onCellClick(r, c) {
-    if (this.moves <= 0) return;
+    if (this.busy || this.moves <= 0) return;
     const cell = this.board.grid[r][c];
     if (!cell || cell.kind === 'empty') return;
 
@@ -57,7 +61,7 @@ class Game {
       this.tools.hammer--;
       this.activeTool = null;
       this.updateToolButtons();
-      this.resolveCells([[r, c]], false);
+      this.resolveMove([[r, c]], false);
       return;
     }
 
@@ -67,7 +71,7 @@ class Game {
       this.updateToolButtons();
       const cleared = new Set();
       Boosters.trigger(this.board, r, c, 'tnt', cleared);
-      this.resolveCells([...cleared].map(k => k.split(',').map(Number)), false);
+      this.resolveMove([...cleared].map(k => k.split(',').map(Number)), false);
       return;
     }
 
@@ -80,21 +84,23 @@ class Game {
       } else {
         Boosters.trigger(this.board, r, c, cell.booster, cleared);
       }
-      this.resolveCells([...cleared].map(k => k.split(',').map(Number)), true);
+      this.resolveMove([...cleared].map(k => k.split(',').map(Number)), true);
       return;
     }
 
-    const group = this.board.findGroup(r, c);
-    if (group.length < 2) return;
+    const group = this.board.findConnectedGroup(r, c);
+    if (group.length < 3) return;
 
-    let spawnBooster = null;
-    if (group.length >= 6) spawnBooster = 'tnt';
-    else if (group.length >= 4) spawnBooster = 'rocket';
+    let spawn = null;
+    if (group.length >= 6) spawn = { r, c, type: 'disco' };
+    else if (group.length >= 5) spawn = { r, c, type: 'tnt' };
+    else if (group.length === 4) spawn = { r, c, type: 'rocket' };
 
-    this.resolveCells(group, true, spawnBooster ? { r, c, type: spawnBooster } : null);
+    this.resolveMove(group, true, spawn ? [spawn] : []);
   }
 
-  resolveCells(cells, spendMove, spawnBooster = null) {
+  resolveMove(cells, spendMove, spawns = []) {
+    this.busy = true;
     cells.forEach(([r, c]) => {
       const cell = this.board.grid[r][c];
       if (!cell) return;
@@ -115,17 +121,20 @@ class Game {
 
     this.board.damageAdjacentObstacles(cells, this.collected);
 
-    if (spawnBooster) {
-      this.board.grid[spawnBooster.r][spawnBooster.c] = {
-        kind: 'piece',
-        color: 0,
-        booster: spawnBooster.type,
-        grass: false
-      };
-    }
+    spawns.forEach(sp => {
+      if (this.board.inBounds(sp.r, sp.c)) {
+        this.board.grid[sp.r][sp.c] = {
+          kind: 'piece',
+          color: Math.floor(Math.random() * 4),
+          booster: sp.type,
+          grass: false
+        };
+      }
+    });
 
     this.board.applyGravity();
     if (spendMove) this.moves--;
+    this.busy = false;
     this.render();
     this.checkEnd();
   }
@@ -140,12 +149,12 @@ class Game {
       setTimeout(() => {
         alert(`🎉 مبروك! أنهيت المرحلة ${this.level.id}`);
         this.startLevel(next);
-      }, 100);
+      }, 120);
     } else if (this.moves <= 0) {
       setTimeout(() => {
         alert('انتهت الحركات! حاول مجدداً');
         this.startLevel(this.levelIndex);
-      }, 100);
+      }, 120);
     }
   }
 
@@ -172,6 +181,9 @@ class Game {
           } else if (cell.booster === 'rocket') {
             div.classList.add('rocket');
             div.textContent = '🚀';
+          } else if (cell.booster === 'disco') {
+            div.classList.add('disco');
+            div.textContent = '🪩';
           } else {
             div.classList.add(`c${cell.color}`);
             div.textContent = ['🔴','🟢','🔵','🟡'][cell.color];
@@ -187,7 +199,7 @@ class Game {
     this.updateToolButtons();
     const targetsEl = document.getElementById('targets');
     targetsEl.innerHTML = Object.entries(this.level.targets)
-      .map(([k, need]) => `<span class="target-pill">${k}: ${this.collected[k] || 0}/${need}</span>`)
+      .map(([k, need]) => `<span class="target-pill">${TARGET_LABELS[k] || k}: ${this.collected[k] || 0}/${need}</span>`)
       .join('');
   }
 }
