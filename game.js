@@ -9,6 +9,7 @@ class Game {
     this.dragStart = null;
     this.busy = false;
     this.bindUI();
+    this.bindBoardInput();
     this.startLevel(this.levelIndex);
   }
 
@@ -50,6 +51,80 @@ class Game {
     });
   }
 
+  bindBoardInput() {
+    const boardEl = document.getElementById('board');
+
+    const getCellFromPoint = (clientX, clientY) => {
+      const el = document.elementFromPoint(clientX, clientY);
+      const cellEl = el ? el.closest('.cell') : null;
+      if (!cellEl || cellEl.dataset.r === undefined) return null;
+      return { r: Number(cellEl.dataset.r), c: Number(cellEl.dataset.c) };
+    };
+
+    const startDrag = (clientX, clientY) => {
+      const pos = getCellFromPoint(clientX, clientY);
+      if (!pos) return;
+      this.onCellStart(pos.r, pos.c, clientX, clientY);
+    };
+
+    const moveDrag = (clientX, clientY) => {
+      if (!this.dragStart || this.dragStart.swiped || this.busy) return;
+      const dx = clientX - this.dragStart.x;
+      const dy = clientY - this.dragStart.y;
+      const threshold = 18;
+      if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return;
+
+      let nr = this.dragStart.r;
+      let nc = this.dragStart.c;
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        nc += dx > 0 ? 1 : -1;
+      } else {
+        nr += dy > 0 ? 1 : -1;
+      }
+
+      const start = this.dragStart;
+      this.dragStart = null;
+      this.selected = null;
+      if (this.board.inBounds(nr, nc)) {
+        this.trySwap(start.r, start.c, nr, nc);
+      }
+    };
+
+    const endDrag = (clientX, clientY) => {
+      if (!this.dragStart) return;
+      const start = this.dragStart;
+      this.dragStart = null;
+      const pos = getCellFromPoint(clientX, clientY);
+      if (pos && pos.r === start.r && pos.c === start.c) {
+        this.onCellTap(pos.r, pos.c);
+      }
+    };
+
+    // Touch events (most reliable on Android Chrome)
+    boardEl.addEventListener('touchstart', (e) => {
+      if (!e.touches.length) return;
+      e.preventDefault();
+      startDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+
+    boardEl.addEventListener('touchmove', (e) => {
+      if (!e.touches.length) return;
+      e.preventDefault();
+      moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+
+    boardEl.addEventListener('touchend', (e) => {
+      if (!e.changedTouches.length) return;
+      e.preventDefault();
+      endDrag(e.changedTouches[0].clientX, e.changedTouches[0].clientY);
+    }, { passive: false });
+
+    // Mouse fallback for desktop testing
+    boardEl.addEventListener('mousedown', (e) => startDrag(e.clientX, e.clientY));
+    window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY));
+    window.addEventListener('mouseup', (e) => endDrag(e.clientX, e.clientY));
+  }
+
   updateToolButtons() {
     document.querySelectorAll('.tool[data-tool]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tool === this.activeTool);
@@ -58,7 +133,7 @@ class Game {
     document.getElementById('bomb-count').textContent = this.tools.bomb;
   }
 
-  onPointerDown(r, c, e) {
+  onCellStart(r, c, x, y) {
     if (this.busy || this.moves <= 0) return;
     const cell = this.board.grid[r][c];
     if (!cell || cell.kind === 'empty') return;
@@ -95,42 +170,10 @@ class Game {
       return;
     }
 
-    this.dragStart = { r, c, x: e.clientX, y: e.clientY, swiped: false };
+    this.dragStart = { r, c, x, y, swiped: false };
   }
 
-  onPointerMove(e) {
-    if (!this.dragStart || this.dragStart.swiped || this.busy) return;
-    const dx = e.clientX - this.dragStart.x;
-    const dy = e.clientY - this.dragStart.y;
-    const threshold = 22;
-
-    if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return;
-
-    let nr = this.dragStart.r;
-    let nc = this.dragStart.c;
-    if (Math.abs(dx) >= Math.abs(dy)) {
-      nc += dx > 0 ? 1 : -1;
-    } else {
-      nr += dy > 0 ? 1 : -1;
-    }
-
-    this.dragStart.swiped = true;
-    const start = this.dragStart;
-    this.dragStart = null;
-    this.selected = null;
-
-    if (this.board.inBounds(nr, nc)) {
-      this.trySwap(start.r, start.c, nr, nc);
-    }
-  }
-
-  onPointerUp(r, c) {
-    if (!this.dragStart) return;
-    const start = this.dragStart;
-    this.dragStart = null;
-
-    if (start.r !== r || start.c !== c) return;
-
+  onCellTap(r, c) {
     if (!this.selected) {
       this.selected = { r, c };
       this.render();
@@ -289,6 +332,8 @@ class Game {
         const cell = this.board.grid[r][c];
         const div = document.createElement('div');
         div.className = 'cell';
+        div.dataset.r = r;
+        div.dataset.c = c;
         if (this.selected && this.selected.r === r && this.selected.c === c) {
           div.classList.add('selected');
         }
@@ -313,9 +358,6 @@ class Game {
             div.textContent = ['🔴','🟢','🔵','🟡'][cell.color];
           }
         }
-        div.addEventListener('pointerdown', (e) => this.onPointerDown(r, c, e));
-        div.addEventListener('pointermove', (e) => this.onPointerMove(e));
-        div.addEventListener('pointerup', () => this.onPointerUp(r, c));
         boardEl.appendChild(div);
       }
     }
