@@ -69,7 +69,7 @@ body {
 }
 .cell {
   aspect-ratio: 1 / 1;
-  border-radius: 9px;
+  border-radius: 10px;
   display: grid;
   place-items: center;
   font-size: clamp(14px, 4.2vw, 20px);
@@ -78,16 +78,23 @@ body {
   -webkit-user-select: none;
   cursor: pointer;
   touch-action: none;
-  transition: transform .16s cubic-bezier(.22,1,.36,1), opacity .16s ease, box-shadow .12s ease;
+  box-shadow: inset 0 -3px 0 rgba(0,0,0,.22), inset 0 2px 0 rgba(255,255,255,.22);
+  transition: transform .15s cubic-bezier(.22,1,.36,1), opacity .16s ease, box-shadow .12s ease;
+  will-change: transform;
+}
+.cell.dragging {
+  z-index: 10;
+  transition: none;
+  box-shadow: 0 8px 18px rgba(0,0,0,.35), inset 0 2px 0 rgba(255,255,255,.35);
+}
+.cell.drag-neighbor {
+  z-index: 6;
+  transition: none;
 }
 .cell.selected {
   outline: 3px solid #ffffff;
   transform: scale(1.06);
   z-index: 2;
-}
-.cell.swap-anim {
-  transform: scale(1.12);
-  z-index: 3;
 }
 .cell.invalid-shake {
   animation: shake .24s ease;
@@ -101,12 +108,12 @@ body {
   transform: scale(0.2);
   opacity: 0;
 }
-.cell.empty { background: transparent; pointer-events: none; }
+.cell.empty { background: transparent; box-shadow: none; pointer-events: none; }
 .cell.c0 { background: #e63946; }
 .cell.c1 { background: #2a9d8f; }
 .cell.c2 { background: #3a86ff; }
 .cell.c3 { background: #ffb703; color: #222; }
-.cell.grass { background: #52b788; border: 2px solid #d8f3dc; }
+.cell.grass { border: 3px solid #d8f3dc; box-shadow: inset 0 0 0 2px rgba(82,183,136,.65); }
 .cell.safe { background: #4a4e69; border: 2px solid #f4b400; color: #ffd166; }
 .cell.tnt { background: #d62828; border: 2px solid #fff; box-shadow: 0 0 8px #ff595e; }
 .cell.rocket_h { background: #8338ec; border: 2px solid #fff; box-shadow: 0 0 8px #b5179e; }

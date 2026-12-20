@@ -66,19 +66,6 @@ class Board {
     return runs;
   }
 
-  findAdjacentBooster(r, c) {
-    for (const [dr, dc] of [[1,0],[-1,0],[0,1],[0,-1]]) {
-      const nr = r + dr, nc = c + dc;
-      if (this.inBounds(nr, nc)) {
-        const cell = this.grid[nr][nc];
-        if (cell && cell.kind === 'piece' && cell.booster) {
-          return { r: nr, c: nc, booster: cell.booster };
-        }
-      }
-    }
-    return null;
-  }
-
   damageAdjacentObstacles(cells, targetsCollected) {
     const hit = new Set();
     cells.forEach(([r, c]) => {

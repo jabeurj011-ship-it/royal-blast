@@ -6,7 +6,7 @@ class Game {
     this.tools = { hammer: 3, bomb: 2 };
     this.activeTool = null;
     this.selected = null;
-    this.dragStart = null;
+    this.dragState = null;
     this.busy = false;
     this.bindUI();
     this.bindBoardInput();
@@ -30,7 +30,7 @@ class Game {
     this.collected = {};
     this.activeTool = null;
     this.selected = null;
-    this.dragStart = null;
+    this.dragState = null;
     this.busy = false;
     this.render();
   }
@@ -51,6 +51,17 @@ class Game {
     });
   }
 
+  getCellEl(r, c) {
+    return document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+  }
+
+  getStepPx() {
+    const sample = document.querySelector('.cell:not(.empty)');
+    if (!sample) return 48;
+    const rect = sample.getBoundingClientRect();
+    return rect.width + 4;
+  }
+
   bindBoardInput() {
     const boardEl = document.getElementById('board');
 
@@ -62,41 +73,138 @@ class Game {
     };
 
     const startDrag = (clientX, clientY) => {
+      if (this.busy || this.moves <= 0) return;
       const pos = getCellFromPoint(clientX, clientY);
       if (!pos) return;
-      this.onCellStart(pos.r, pos.c, clientX, clientY);
+      const cell = this.board.grid[pos.r][pos.c];
+      if (!cell || cell.kind === 'empty') return;
+
+      if (this.activeTool === 'hammer') {
+        this.tools.hammer--;
+        this.activeTool = null;
+        this.updateToolButtons();
+        this.resolveMove([[pos.r, pos.c]], false);
+        return;
+      }
+
+      if (this.activeTool === 'bomb') {
+        this.tools.bomb--;
+        this.activeTool = null;
+        this.updateToolButtons();
+        const cleared = new Set();
+        Boosters.trigger(this.board, pos.r, pos.c, 'tnt', cleared);
+        this.resolveMove([...cleared].map(k => k.split(',').map(Number)), false);
+        return;
+      }
+
+      const step = this.getStepPx();
+      const sourceEl = this.getCellEl(pos.r, pos.c);
+      if (sourceEl) sourceEl.classList.add('dragging');
+
+      this.dragState = {
+        r: pos.r,
+        c: pos.c,
+        startX: clientX,
+        startY: clientY,
+        step,
+        axis: null,
+        dir: 0,
+        target: null,
+        sourceEl,
+        targetEl: null,
+        committed: false
+      };
     };
 
     const moveDrag = (clientX, clientY) => {
-      if (!this.dragStart || this.dragStart.swiped || this.busy) return;
-      const dx = clientX - this.dragStart.x;
-      const dy = clientY - this.dragStart.y;
-      const threshold = 18;
-      if (Math.abs(dx) < threshold && Math.abs(dy) < threshold) return;
+      const st = this.dragState;
+      if (!st || st.committed || this.busy) return;
 
-      let nr = this.dragStart.r;
-      let nc = this.dragStart.c;
-      if (Math.abs(dx) >= Math.abs(dy)) {
-        nc += dx > 0 ? 1 : -1;
-      } else {
-        nr += dy > 0 ? 1 : -1;
+      const dx = clientX - st.startX;
+      const dy = clientY - st.startY;
+      const absX = Math.abs(dx);
+      const absY = Math.abs(dy);
+
+      if (!st.axis && (absX > 6 || absY > 6)) {
+        st.axis = absX >= absY ? 'x' : 'y';
       }
 
-      const start = this.dragStart;
-      this.dragStart = null;
-      this.selected = null;
-      if (this.board.inBounds(nr, nc)) {
-        this.trySwap(start.r, start.c, nr, nc);
+      let offset = 0;
+      let nr = st.r;
+      let nc = st.c;
+
+      if (st.axis === 'x') {
+        const sign = dx >= 0 ? 1 : -1;
+        nc = st.c + sign;
+        if (!this.board.inBounds(nr, nc) || this.board.grid[nr][nc].kind === 'empty') {
+          offset = Math.max(-st.step * 0.25, Math.min(st.step * 0.25, dx));
+        } else {
+          offset = Math.max(-st.step, Math.min(st.step, dx));
+          st.dir = sign;
+          st.target = { r: nr, c: nc };
+        }
+      } else if (st.axis === 'y') {
+        const sign = dy >= 0 ? 1 : -1;
+        nr = st.r + sign;
+        if (!this.board.inBounds(nr, nc) || this.board.grid[nr][nc].kind === 'empty') {
+          offset = Math.max(-st.step * 0.25, Math.min(st.step * 0.25, dy));
+        } else {
+          offset = Math.max(-st.step, Math.min(st.step, dy));
+          st.dir = sign;
+          st.target = { r: nr, c: nc };
+        }
+      }
+
+      if (st.sourceEl) {
+        if (st.axis === 'x') st.sourceEl.style.transform = `translate3d(${offset}px, 0, 0) scale(1.06)`;
+        if (st.axis === 'y') st.sourceEl.style.transform = `translate3d(0, ${offset}px, 0) scale(1.06)`;
+      }
+
+      if (st.targetEl && (!st.target || st.targetEl !== this.getCellEl(st.target.r, st.target.c))) {
+        st.targetEl.style.transform = '';
+        st.targetEl.classList.remove('drag-neighbor');
+        st.targetEl = null;
+      }
+
+      if (st.target) {
+        const tEl = this.getCellEl(st.target.r, st.target.c);
+        if (tEl) {
+          tEl.classList.add('drag-neighbor');
+          if (st.axis === 'x') tEl.style.transform = `translate3d(${-offset}px, 0, 0)`;
+          if (st.axis === 'y') tEl.style.transform = `translate3d(0, ${-offset}px, 0)`;
+          st.targetEl = tEl;
+        }
+      }
+
+      // Commit swap once dragged past 55% of a cell
+      if (st.target && Math.abs(offset) >= st.step * 0.55) {
+        st.committed = true;
+        const { r: r1, c: c1, target } = st;
+        this.clearDragVisuals();
+        this.dragState = null;
+        this.selected = null;
+        this.trySwap(r1, c1, target.r, target.c);
       }
     };
 
     const endDrag = (clientX, clientY) => {
-      if (!this.dragStart) return;
-      const start = this.dragStart;
-      this.dragStart = null;
-      const pos = getCellFromPoint(clientX, clientY);
-      if (pos && pos.r === start.r && pos.c === start.c) {
-        this.onCellTap(pos.r, pos.c);
+      const st = this.dragState;
+      if (!st) return;
+
+      const movedDist = Math.hypot(clientX - st.startX, clientY - st.startY);
+      const target = st.target;
+      const r1 = st.r, c1 = st.c;
+
+      this.clearDragVisuals();
+      this.dragState = null;
+
+      if (st.committed) return;
+
+      if (movedDist < 10) {
+        this.onCellTap(r1, c1);
+      } else if (target) {
+        this.selected = null;
+        this.trySwap(r1, c1, target.r, target.c);
       }
     };
 
@@ -123,38 +231,25 @@ class Game {
     window.addEventListener('mouseup', (e) => endDrag(e.clientX, e.clientY));
   }
 
+  clearDragVisuals() {
+    const st = this.dragState;
+    if (!st) return;
+    if (st.sourceEl) {
+      st.sourceEl.classList.remove('dragging');
+      st.sourceEl.style.transform = '';
+    }
+    if (st.targetEl) {
+      st.targetEl.classList.remove('drag-neighbor');
+      st.targetEl.style.transform = '';
+    }
+  }
+
   updateToolButtons() {
     document.querySelectorAll('.tool[data-tool]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tool === this.activeTool);
     });
     document.getElementById('hammer-count').textContent = this.tools.hammer;
     document.getElementById('bomb-count').textContent = this.tools.bomb;
-  }
-
-  onCellStart(r, c, x, y) {
-    if (this.busy || this.moves <= 0) return;
-    const cell = this.board.grid[r][c];
-    if (!cell || cell.kind === 'empty') return;
-
-    if (this.activeTool === 'hammer') {
-      this.tools.hammer--;
-      this.activeTool = null;
-      this.updateToolButtons();
-      this.resolveMove([[r, c]], false);
-      return;
-    }
-
-    if (this.activeTool === 'bomb') {
-      this.tools.bomb--;
-      this.activeTool = null;
-      this.updateToolButtons();
-      const cleared = new Set();
-      Boosters.trigger(this.board, r, c, 'tnt', cleared);
-      this.resolveMove([...cleared].map(k => k.split(',').map(Number)), false);
-      return;
-    }
-
-    this.dragStart = { r, c, x, y, swiped: false };
   }
 
   onCellTap(r, c) {
@@ -236,7 +331,7 @@ class Game {
 
   shakeCells(coords) {
     coords.forEach(([r, c]) => {
-      const el = document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+      const el = this.getCellEl(r, c);
       if (el) {
         el.classList.add('invalid-shake');
         setTimeout(() => el.classList.remove('invalid-shake'), 260);
@@ -295,7 +390,7 @@ class Game {
 
   animateClear(coords) {
     coords.forEach(([r, c]) => {
-      const el = document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+      const el = this.getCellEl(r, c);
       if (el) el.classList.add('pop-clear');
     });
   }
@@ -400,8 +495,8 @@ class Game {
             div.classList.add('disco');
             div.textContent = '🪩';
           } else {
+            // Solid colored square with no inner circle emoji
             div.classList.add(`c${cell.color}`);
-            div.textContent = ['🔴','🟢','🔵','🟡'][cell.color];
           }
         }
         boardEl.appendChild(div);
