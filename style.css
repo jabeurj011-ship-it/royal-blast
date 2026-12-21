@@ -25,3 +25,25 @@ button{font:inherit}.app{width:100%;max-width:480px;height:100dvh;min-height:560
 .event-portal{font-size:45px;min-height:115px;background:radial-gradient(circle,#7138a5,#14234d 70%)}
 .panel-action:disabled{opacity:.4;filter:grayscale(.5)}
 @media(max-width:360px){.quick-nav button{font-size:9px}.quick-nav button span{font-size:8px}}
+
+
+/* V21: all-level preview browser */
+.quick-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
+.quick-nav button{font-size:11px;gap:4px;padding-inline:2px}
+.level-world-group{margin:12px 0 16px}
+.level-world-group h3{display:flex;align-items:center;justify-content:space-between;margin:0 0 7px;padding:7px 9px;border-radius:10px;background:linear-gradient(90deg,#1c4774,#102342);border:1px solid #f5d27a55;color:#ffe6a2;font-size:13px}
+.level-world-group h3 small{font-size:10px;color:#cbd5e1}
+.level-pick-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.level-pick{min-height:37px;border:1px solid #7dd3fc55;border-radius:10px;background:linear-gradient(145deg,#294c79,#142b50);color:#f8fafc;font-weight:900;font-size:12px;box-shadow:inset 0 1px 2px #ffffff25,0 3px 0 #08152e}
+.level-pick.cleared-level{border-color:#6ee7b7aa;background:linear-gradient(145deg,#087f65,#064e3b)}
+.level-pick.boss-level{border-color:#fbbf24;background:linear-gradient(145deg,#9a3412,#581c1c);color:#fff1b8}
+.level-pick:active{transform:translateY(2px)}
+.level-legend{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0 12px;font-size:10px;color:#dbeafe}
+.level-legend span{padding:5px 7px;border-radius:8px;background:#07162e99;border:1px solid #ffffff22}
+.panel-card:has(.level-world-group){max-height:88dvh}
+.board-wrap.world-village{background:radial-gradient(ellipse at 50% 15%,#397c65,#174c4b 55%,#0d2b3a)}
+.board-wrap.world-forest{background:radial-gradient(ellipse at 50% 15%,#397b43,#174a38 55%,#0b2e2b)}
+.board-wrap.world-ice{background:radial-gradient(ellipse at 50% 15%,#77cbe8,#286b9a 55%,#12324f)}
+.board-wrap.world-volcano{background:radial-gradient(ellipse at 50% 15%,#a84b28,#65251f 55%,#28182c)}
+.board-wrap.world-wizard{background:radial-gradient(ellipse at 50% 15%,#7551a8,#392b72 55%,#171b49)}
+@media(max-width:360px){.quick-nav button{font-size:10px}.level-pick-grid{gap:4px}.level-pick{min-height:34px;font-size:11px}}

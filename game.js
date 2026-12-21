@@ -116,7 +116,8 @@ class Game {
     localStorage.setItem('color_kingdom_level', String(idx));
   }
 
-  startLevel(idx) {
+  startLevel(idx, previewMode = false) {
+    this.previewMode = !!previewMode;
     this.levelIndex = Math.max(0, Math.min(LEVELS.length - 1, idx));
     this.level = LEVELS[this.levelIndex];
     this.bossDamage = 0;
@@ -671,7 +672,19 @@ class Game {
     const sub = document.getElementById('modal-subtitle');
     const reward = document.getElementById('modal-reward');
     const btn = document.getElementById('modal-action');
-    if (win) {
+    if (win && this.previewMode) {
+      const next = Math.min(this.levelIndex + 1, LEVELS.length - 1);
+      icon.textContent = this.level.isBoss ? '🐉' : '🔎';
+      title.textContent = 'اكتملت معاينة المرحلة';
+      stars.textContent = '✨ معاينة';
+      sub.textContent = `المرحلة ${this.level.id} — ${this.level.world}`;
+      reward.textContent = 'وضع المعاينة — لا تُحتسب مكافآت أو نقاط';
+      btn.textContent = this.levelIndex >= LEVELS.length - 1 ? 'العودة إلى المراحل' : 'معاينة المرحلة التالية';
+      btn.onclick = () => {
+        if (this.levelIndex >= LEVELS.length - 1) this.openPanel('levels');
+        else this.startLevel(next, true);
+      };
+    } else if (win) {
       const next = Math.min(this.levelIndex + 1, LEVELS.length - 1);
       this.maxUnlocked = Math.max(this.maxUnlocked, Math.min(LEVELS.length, this.levelIndex + 2));
       localStorage.setItem('color_kingdom_unlocked', String(this.maxUnlocked));
@@ -696,7 +709,7 @@ class Game {
       icon.textContent = '💔'; title.textContent = 'انتهت الحركات'; stars.textContent = '☆☆☆';
       sub.textContent = `حاول مجدداً في المرحلة ${this.level.id}`;
       reward.textContent = `أفضل نتيجة: ${this.bestScore}`;
-      btn.textContent = 'إعادة المحاولة'; btn.onclick = () => this.startLevel(this.levelIndex);
+      btn.textContent = 'إعادة المحاولة'; btn.onclick = () => this.startLevel(this.levelIndex, this.previewMode);
     }
     modal.classList.remove('hidden');
   }
@@ -721,6 +734,24 @@ class Game {
       }).join('');
       host.innerHTML = `<h2 class="panel-title">🏰 خريطة المملكة</h2><p class="panel-sub">حرّر العوالم وافتح الطريق إلى قلعة الساحر.</p><div class="world-grid">${worlds}</div><div class="notice">أعلى مرحلة مفتوحة: ${this.maxUnlocked} من 100. كل انتصار يفتح المرحلة التالية.</div>`;
       host.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => { this.closePanel(); this.startLevel(Number(b.dataset.level)); }));
+    } else if (type === 'levels') {
+      const groups = WORLD_DEFS.map(w => {
+        const buttons = LEVELS.filter(level => level.id >= w.start && level.id <= w.end).map(level => {
+          const isBoss = !!level.isBoss;
+          const cleared = level.id < this.maxUnlocked;
+          return `<button class="level-pick ${isBoss ? 'boss-level' : ''} ${cleared ? 'cleared-level' : ''}" data-preview-level="${level.id - 1}" title="${level.world}${isBoss ? ' — مواجهة زعيم' : ''}">${level.id}${isBoss ? ' 👑' : ''}</button>`;
+        }).join('');
+        return `<section class="level-world-group"><h3>${w.icon} ${w.name}<small>${w.start}–${w.end}</small></h3><div class="level-pick-grid">${buttons}</div></section>`;
+      }).join('');
+      host.innerHTML = `<h2 class="panel-title">🗺️ استعراض جميع المستويات</h2>
+        <p class="panel-sub">اختر أي مستوى من المستويات الـ100 لمشاهدة تصميمه وعالمه، حتى لو لم تفتحه بعد.</p>
+        <div class="level-legend"><span>🟢 مستوى مفتوح/مكتمل</span><span>🔒 مستوى لم يُفتح بعد — متاح للمعاينة</span><span>👑 مواجهة زعيم</span></div>
+        ${groups}
+        <div class="notice">المعاينة لا تغيّر تقدمك ولا تمنح ذهباً أو كؤوساً أو خبرة. أكمل اللعب من زر «المملكة» لمتابعة مسارك الطبيعي.</div>`;
+      host.querySelectorAll('[data-preview-level]').forEach(b => b.addEventListener('click', () => {
+        this.closePanel();
+        this.startLevel(Number(b.dataset.previewLevel), true);
+      }));
     } else if (type === 'tournament') {
       const tier = this.trophyPoints >= 5000 ? '👑 الماسي' : this.trophyPoints >= 2500 ? '💎 البلاتيني' : this.trophyPoints >= 1000 ? '🥇 الذهبي' : this.trophyPoints >= 300 ? '🥈 الفضي' : '🥉 البرونزي';
       const rows = [['🏆','نقاط الكؤوس',this.trophyPoints.toLocaleString('en-US')],['⭐','أفضل نتيجة',this.bestScore.toLocaleString('en-US')],['⚔️','نتيجة المرحلة الحالية',this.score.toLocaleString('en-US')]];
@@ -812,6 +843,11 @@ class Game {
     document.getElementById('best-score').textContent = this.bestScore;
     document.getElementById('world-name').textContent = `${this.level.worldIcon || '🏰'} ${this.level.world || ''}`;
     document.getElementById('level-badge').textContent = `المرحلة ${this.level.id}`;
+    const boardWrap = document.querySelector('.board-wrap');
+    if (boardWrap) {
+      boardWrap.classList.remove('world-village', 'world-forest', 'world-ice', 'world-volcano', 'world-wizard');
+      boardWrap.classList.add(`world-${this.level.theme || 'village'}`);
+    }
     const bossStrip = document.getElementById('boss-strip');
     bossStrip.classList.toggle('hidden', !this.level.isBoss);
     if (this.level.isBoss) {

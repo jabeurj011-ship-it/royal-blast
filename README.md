@@ -54,3 +54,11 @@
 - Replaced dark-looking empty edge cells with subtle blue glass slots.
 - Increased tile brightness, saturation, glossy highlights, depth, and colored glow.
 - Preserved the existing board logic, swipe movement, matching, and competition features.
+
+
+## V21 – All Levels Preview
+- Added a dedicated "كل المراحل" menu with all 100 stages grouped into the five worlds.
+- Every stage can be opened for preview, including locked stages.
+- Preview mode does not award coins, trophies, XP, event progress, or unlock campaign stages.
+- Added distinct board-frame color scenes for village, forest, ice, volcano, and wizard worlds.
+- Normal campaign progression remains sequential and unchanged.
