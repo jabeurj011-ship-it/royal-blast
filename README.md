@@ -48,3 +48,9 @@
 - League points, companion progression, and event progress are stored locally in the browser.
 - No real global leaderboard, multiplayer matchmaking, accounts, server validation, or anti-cheat backend is included.
 - No real-time PvP or cash prizes are implemented.
+
+
+## V20 – Brighter tiles and soft empty slots
+- Replaced dark-looking empty edge cells with subtle blue glass slots.
+- Increased tile brightness, saturation, glossy highlights, depth, and colored glow.
+- Preserved the existing board logic, swipe movement, matching, and competition features.
