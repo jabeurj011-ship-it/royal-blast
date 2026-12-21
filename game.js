@@ -1,4 +1,4 @@
-const TARGET_LABELS = { grass: 'عشب' };
+const TARGET_LABELS = { grass: 'عشب', boss: 'ضرر الزعيم' };
 
 // أيقونات SVG ثلاثية الأبعاد للبرميل والسهم والجوهرة الملونة
 const SVG_ICONS = {
@@ -87,6 +87,10 @@ const SVG_ICONS = {
 class Game {
   constructor() {
     this.levelIndex = this.loadProgress();
+    this.maxUnlocked = Math.max(1, Number(localStorage.getItem('color_kingdom_unlocked') || '1'));
+    this.coins = Math.max(0, Number(localStorage.getItem('color_kingdom_coins') || '250'));
+    this.dailyClaimed = localStorage.getItem('color_kingdom_daily') || '';
+    this.bossDamage = 0;
     this.tools = { hammer: 3, bomb: 2 };
     this.activeTool = null;
     this.selected = null;
@@ -109,8 +113,9 @@ class Game {
   }
 
   startLevel(idx) {
-    this.levelIndex = idx % LEVELS.length;
+    this.levelIndex = Math.max(0, Math.min(LEVELS.length - 1, idx));
     this.level = LEVELS[this.levelIndex];
+    this.bossDamage = 0;
     this.board = new Board(this.level);
     this.moves = this.level.moves;
     this.score = 0;
@@ -120,10 +125,14 @@ class Game {
     this.dragState = null;
     this.busy = false;
     document.getElementById('modal').classList.add('hidden');
+    this.updateWallet();
     this.render();
   }
 
   bindUI() {
+    document.querySelectorAll('[data-panel]').forEach(btn => btn.addEventListener('click', () => this.openPanel(btn.dataset.panel)));
+    document.getElementById('panel-close').addEventListener('click', () => this.closePanel());
+    document.getElementById('panel-modal').addEventListener('click', e => { if (e.target.id === 'panel-modal') this.closePanel(); });
     document.querySelectorAll('.tool[data-tool]').forEach(btn => {
       btn.addEventListener('click', () => {
         if (this.busy) return;
@@ -378,6 +387,12 @@ class Game {
     }
   }
 
+  updateWallet() {
+    const el = document.getElementById('coin-count');
+    if (el) el.textContent = this.coins.toLocaleString('en-US');
+    localStorage.setItem('color_kingdom_coins', String(this.coins));
+  }
+
   updateToolButtons() {
     document.querySelectorAll('.tool[data-tool]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tool === this.activeTool);
@@ -526,7 +541,8 @@ class Game {
   }
 
   applyClearAndGravity(cells, spawns) {
-    this.score += cells.length * 25;
+    const clearedPieces = cells.filter(([r, c]) => this.board.grid[r][c] && this.board.grid[r][c].kind === 'piece').length;
+    this.score += clearedPieces * 25;
     if (this.score > this.bestScore) {
       this.bestScore = this.score;
       localStorage.setItem('color_kingdom_best', String(this.bestScore));
@@ -543,6 +559,8 @@ class Game {
         this.board.grid[r][c] = { kind: 'cleared' };
       }
     });
+
+    if (this.level.isBoss) this.bossDamage = Math.min(this.level.targets.boss, this.bossDamage + clearedPieces);
 
     spawns.forEach(sp => {
       if (this.board.inBounds(sp.r, sp.c)) {
@@ -568,39 +586,62 @@ class Game {
     const sub = document.getElementById('modal-subtitle');
     const reward = document.getElementById('modal-reward');
     const btn = document.getElementById('modal-action');
-
     if (win) {
-      const next = (this.levelIndex + 1) % LEVELS.length;
+      const next = Math.min(this.levelIndex + 1, LEVELS.length - 1);
+      this.maxUnlocked = Math.max(this.maxUnlocked, Math.min(LEVELS.length, this.levelIndex + 2));
+      localStorage.setItem('color_kingdom_unlocked', String(this.maxUnlocked));
       this.saveProgress(next);
-      icon.textContent = '👑';
-      title.textContent = 'ممتاز!';
+      const earned = 120 + Math.max(0, this.moves) * 12 + Math.floor(this.score / 250);
+      this.coins += earned; this.updateWallet();
+      icon.textContent = this.level.isBoss ? '🐉' : '👑';
+      title.textContent = this.level.isBoss ? 'انتصار أسطوري!' : 'أحسنت!';
       stars.textContent = this.moves >= 10 ? '⭐⭐⭐' : (this.moves >= 4 ? '⭐⭐' : '⭐');
       sub.textContent = `المرحلة ${this.level.id} — النتيجة: ${this.score}`;
-      reward.textContent = `+${200 + this.moves * 15} 🪙`;
-      btn.textContent = 'المرحلة التالية';
-      btn.onclick = () => this.startLevel(next);
+      reward.textContent = `+${earned} 🪙`;
+      btn.textContent = this.levelIndex >= LEVELS.length - 1 ? 'إعادة المغامرة' : 'المرحلة التالية';
+      btn.onclick = () => this.startLevel(this.levelIndex >= LEVELS.length - 1 ? 0 : next);
     } else {
-      icon.textContent = '💔';
-      title.textContent = 'انتهت الحركات';
-      stars.textContent = '☆☆☆';
+      icon.textContent = '💔'; title.textContent = 'انتهت الحركات'; stars.textContent = '☆☆☆';
       sub.textContent = `حاول مجدداً في المرحلة ${this.level.id}`;
       reward.textContent = `أفضل نتيجة: ${this.bestScore}`;
-      btn.textContent = 'إعادة المحاولة';
-      btn.onclick = () => this.startLevel(this.levelIndex);
+      btn.textContent = 'إعادة المحاولة'; btn.onclick = () => this.startLevel(this.levelIndex);
     }
     modal.classList.remove('hidden');
   }
 
   checkEnd() {
-    const done = Object.entries(this.level.targets).every(
-      ([k, v]) => (this.collected[k] || 0) >= v
-    );
+    const done = Object.entries(this.level.targets).every(([k, v]) => k === 'boss' ? this.bossDamage >= v : (this.collected[k] || 0) >= v);
     if (done) {
       setTimeout(() => this.showModal(true), 150);
     } else if (this.moves <= 0) {
       setTimeout(() => this.showModal(false), 150);
     }
   }
+
+  openPanel(type) {
+    const host = document.getElementById('panel-content');
+    const panel = document.getElementById('panel-modal');
+    if (type === 'kingdom') {
+      const worlds = WORLD_DEFS.map(w => {
+        const unlocked = this.maxUnlocked >= w.start;
+        const completed = Math.max(0, Math.min(w.end, this.maxUnlocked - 1) - w.start + 1);
+        return `<article class="world-card ${unlocked ? '' : 'locked'}"><div class="world-icon">${w.icon}</div><b>${w.name}</b><small>المراحل ${w.start}–${w.end} • ${completed}/20</small><div class="progress-line"><i style="width:${Math.max(0,completed/20*100)}%"></i></div><button ${unlocked ? `data-level="${Math.max(w.start-1, Math.min(w.end-1, this.maxUnlocked-1))}"` : 'disabled'}>${unlocked ? 'تابع اللعب' : '🔒 مغلق'}</button></article>`;
+      }).join('');
+      host.innerHTML = `<h2 class="panel-title">🏰 خريطة المملكة</h2><p class="panel-sub">حرّر العوالم وافتح الطريق إلى قلعة الساحر.</p><div class="world-grid">${worlds}</div><div class="notice">أعلى مرحلة مفتوحة: ${this.maxUnlocked} من 100. كل انتصار يفتح المرحلة التالية.</div>`;
+      host.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => { this.closePanel(); this.startLevel(Number(b.dataset.level)); }));
+    } else if (type === 'tournament') {
+      const rows = [['🥇','ملكة الجواهر','12,840'],['🥈','DragonMaster','11,920'],['🥉','PuzzleHero','10,775'],['⭐','أنت',this.score.toLocaleString('en-US')]];
+      host.innerHTML = `<h2 class="panel-title">🏆 البطولة العالمية</h2><p class="panel-sub">تحديات موسمية وترتيب بين اللاعبين.</p>${rows.map((r,i)=>`<div class="leader-row ${i===3?'you':''}"><span>${r[0]} ${r[1]}</span><b>${r[2]} نقطة</b></div>`).join('')}<div class="notice"><b>معاينة واجهة فقط:</b> هذه النتائج تجريبية ومحلية وليست ترتيباً عالمياً مباشراً. تفعيل المنافسة الحقيقية يتطلب خادم حسابات ولوحة نتائج موثّقة واتصالاً بالإنترنت.</div>`;
+    } else if (type === 'rewards') {
+      const today = new Date().toISOString().slice(0,10), claimed = this.dailyClaimed === today;
+      host.innerHTML = `<h2 class="panel-title">🎁 مكافآت المملكة</h2><p class="panel-sub">هدايا يومية تساعدك على مواصلة المغامرة.</p><div class="reward-grid"><div class="reward-card">هدية اليوم<strong>🪙 +150</strong><button id="claim-daily" ${claimed?'disabled':''}>${claimed?'تم الاستلام':'استلام الهدية'}</button></div><div class="reward-card">رصيدك الحالي<strong>🪙 ${this.coins}</strong><small>عملات افتراضية داخل اللعبة</small></div><div class="reward-card">أدوات المساعدة<strong>🔨 ${this.tools.hammer}</strong><small>💣 ${this.tools.bomb} قنابل</small></div><div class="reward-card">إنجازك<strong>⭐ ${this.maxUnlocked-1}/100</strong><small>مراحل مفتوحة</small></div></div><div class="notice">الإعلانات الاختيارية ومكافآتها ستحتاج إلى ربط Google AdMob في نسخة Android. لا يتم تشغيل إعلان حقيقي في هذه النسخة التجريبية.</div>`;
+      const claim = host.querySelector('#claim-daily');
+      if (claim && !claimed) claim.addEventListener('click', () => { this.dailyClaimed = today; localStorage.setItem('color_kingdom_daily', today); this.coins += 150; this.updateWallet(); this.openPanel('rewards'); });
+    }
+    panel.classList.remove('hidden');
+  }
+
+  closePanel() { document.getElementById('panel-modal').classList.add('hidden'); }
 
   render() {
     const boardEl = document.getElementById('board');
@@ -639,13 +680,22 @@ class Game {
     document.getElementById('moves').textContent = this.moves;
     document.getElementById('score').textContent = this.score;
     document.getElementById('best-score').textContent = this.bestScore;
-    document.getElementById('world-name').textContent = this.level.world || '';
+    document.getElementById('world-name').textContent = `${this.level.worldIcon || '🏰'} ${this.level.world || ''}`;
     document.getElementById('level-badge').textContent = `المرحلة ${this.level.id}`;
+    const bossStrip = document.getElementById('boss-strip');
+    bossStrip.classList.toggle('hidden', !this.level.isBoss);
+    if (this.level.isBoss) {
+      const total = this.level.targets.boss, left = Math.max(0, total - this.bossDamage);
+      document.getElementById('boss-name').textContent = this.level.bossName || 'حارس العالم';
+      document.getElementById('boss-left').textContent = left;
+      document.getElementById('boss-health').style.width = `${(left / total) * 100}%`;
+      document.getElementById('boss-icon').textContent = this.level.theme === 'ice' ? '🐲' : this.level.theme === 'volcano' ? '🔥' : '🐉';
+    }
     this.updateToolButtons();
     const targetsEl = document.getElementById('targets');
     targetsEl.innerHTML = Object.entries(this.level.targets)
       .map(([k, need]) => {
-        const cur = this.collected[k] || 0;
+        const cur = k === 'boss' ? this.bossDamage : (this.collected[k] || 0);
         const cls = cur >= need ? 'target-pill done' : 'target-pill';
         return `<span class="${cls}">${TARGET_LABELS[k] || k}: ${cur}/${need}</span>`;
       })
