@@ -1,4 +1,4 @@
-# مملكة الألوان — COLOR KINGDOM v17
+# مملكة الألوان — COLOR KINGDOM v18
 
 نسخة مطوّرة من لعبة المطابقة الأصلية، مع الحفاظ على محرك اللوحة واللمس والسحب.
 
@@ -27,3 +27,10 @@
 - تم فحص بناء JavaScript باستخدام `node --check`.
 - تم إنشاء 100 مرحلة وخمسة عوالم و10 مراحل زعماء.
 - تم اختبار إنشاء لوحات المراحل: لا تظهر تطابقات أولية تلقائية في الفحص.
+
+
+## V18 – Swipe movement update
+- Tiles track the player's finger continuously during a swipe.
+- Neighbor tile moves in the opposite direction for a live swap preview.
+- A valid swipe commits on release; short/invalid swipes return smoothly.
+- Swap easing and drag feedback refined for a classic match-3 feel.

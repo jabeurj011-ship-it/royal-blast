@@ -300,14 +300,8 @@ class Game {
         st.targetEl = nextTargetEl;
       }
 
-      if (st.target && Math.abs(offset) >= st.step * 0.5) {
-        st.committed = true;
-        const { r: r1, c: c1, target } = st;
-        this.clearDragVisuals();
-        this.dragState = null;
-        this.selected = null;
-        this.animateSwapAndCommit(r1, c1, target.r, target.c);
-      }
+      // Keep the tile attached to the finger while dragging. The swap is
+      // committed on pointer release, matching the familiar match-3 gesture.
     };
 
     const endDrag = (clientX, clientY, pointerId = null) => {
@@ -323,10 +317,14 @@ class Game {
       this.dragState = null;
 
       if (st.committed) return;
-      if (movedDist < 10) this.onCellTap(r1, c1);
-      else if (target) {
+      if (movedDist < 10) {
+        this.onCellTap(r1, c1);
+      } else if (target && movedDist >= st.step * 0.22) {
         this.selected = null;
         this.animateSwapAndCommit(r1, c1, target.r, target.c);
+      } else {
+        // A short/invalid swipe springs back smoothly.
+        this.render();
       }
     };
 
@@ -444,16 +442,29 @@ class Game {
     const runs = this.board.findMatch3Runs();
     const clusters = this.board.findConnectedClusters(5);
     if (runs.length > 0 || clusters.length > 0) {
+      // Commit the visual swap before clearing so the matched pieces are
+      // displayed in their actual destination cells, as in classic match-3 games.
+      this.render();
       this.moves--;
       this.pulseAvatar();
       this.processMatches(runs, clusters, { r: r2, c: c2 });
       return;
     }
 
+    // Invalid swaps bounce back instead of snapping abruptly.
     this.swapCells(r1, c1, r2, c2);
-    this.render();
-    this.shakeCells([[r1, c1], [r2, c2]]);
-    this.busy = false;
+    const el1 = this.getCellEl(r1, c1);
+    const el2 = this.getCellEl(r2, c2);
+    [el1, el2].forEach(el => {
+      if (!el) return;
+      el.style.transition = 'transform 170ms cubic-bezier(.2,.85,.25,1.25)';
+      el.style.transform = 'translate3d(0,0,0) scale(1)';
+    });
+    setTimeout(() => {
+      this.render();
+      this.shakeCells([[r1, c1], [r2, c2]]);
+      this.busy = false;
+    }, 180);
   }
 
   processMatches(runs, clusters, pivot) {
@@ -485,17 +496,19 @@ class Game {
     this.animateClear(coords);
 
     setTimeout(() => {
-      this.applyClearAndGravity(coords, spawns);
-      const nextRuns = this.board.findMatch3Runs();
-      const nextClusters = this.board.findConnectedClusters(5);
-      if (nextRuns.length > 0 || nextClusters.length > 0) {
-        const fallbackPivot = (nextClusters[0] && nextClusters[0].cells[0]) || (nextRuns[0] && nextRuns[0].cells[0]) || pivot;
-        this.processMatches(nextRuns, nextClusters, fallbackPivot);
-      } else {
-        this.busy = false;
-        this.render();
-        this.checkEnd();
-      }
+      const fallDuration = this.applyClearAndGravity(coords, spawns);
+      // Wait until every falling piece has landed before checking cascades.
+      setTimeout(() => {
+        const nextRuns = this.board.findMatch3Runs();
+        const nextClusters = this.board.findConnectedClusters(5);
+        if (nextRuns.length > 0 || nextClusters.length > 0) {
+          const fallbackPivot = (nextClusters[0] && nextClusters[0].cells[0]) || (nextRuns[0] && nextRuns[0].cells[0]) || pivot;
+          this.processMatches(nextRuns, nextClusters, fallbackPivot);
+        } else {
+          this.busy = false;
+          this.checkEnd();
+        }
+      }, fallDuration + 35);
     }, 180);
   }
 
@@ -532,15 +545,82 @@ class Game {
     this.busy = true;
     this.animateClear(cells);
     setTimeout(() => {
-      this.applyClearAndGravity(cells, []);
+      const fallDuration = this.applyClearAndGravity(cells, []);
       if (spendMove) this.moves--;
-      this.busy = false;
-      this.render();
-      this.checkEnd();
+      setTimeout(() => {
+        this.busy = false;
+        this.checkEnd();
+      }, fallDuration + 35);
     }, 150);
   }
 
+  capturePiecePositions() {
+    const positions = new Map();
+    const boardRect = document.getElementById('board').getBoundingClientRect();
+    for (let r = 0; r < this.board.rows; r++) {
+      for (let c = 0; c < this.board.cols; c++) {
+        const piece = this.board.grid[r][c];
+        if (!piece || piece.kind !== 'piece') continue;
+        const el = this.getCellEl(r, c);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        positions.set(piece, { x: rect.left - boardRect.left, y: rect.top - boardRect.top });
+      }
+    }
+    return positions;
+  }
+
+  animateBoardFall(previousPositions) {
+    const boardEl = document.getElementById('board');
+    const boardRect = boardEl.getBoundingClientRect();
+    const sample = boardEl.querySelector('.cell:not(.empty)');
+    const step = sample ? sample.getBoundingClientRect().height + 5 : 48;
+    let maxDuration = 180;
+
+    for (let r = 0; r < this.board.rows; r++) {
+      for (let c = 0; c < this.board.cols; c++) {
+        const piece = this.board.grid[r][c];
+        if (!piece || piece.kind !== 'piece') continue;
+        const el = this.getCellEl(r, c);
+        if (!el) continue;
+        const rect = el.getBoundingClientRect();
+        const now = { x: rect.left - boardRect.left, y: rect.top - boardRect.top };
+        const before = previousPositions.get(piece);
+        let dx = 0, dy = 0;
+        if (before) {
+          dx = before.x - now.x;
+          dy = before.y - now.y;
+        } else if (piece.dropped || el.classList.contains('drop-in')) {
+          // Fresh pieces enter from above the board, not by popping into place.
+          dy = -(r + 1) * step;
+        }
+        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
+
+        const distance = Math.max(Math.abs(dx), Math.abs(dy));
+        const duration = Math.max(170, Math.min(430, 145 + distance * 0.72));
+        maxDuration = Math.max(maxDuration, duration);
+        el.classList.remove('drop-in');
+        el.style.transition = 'none';
+        el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(.96)`;
+        el.style.zIndex = '20';
+        // Commit the starting transform before animating to the landing cell.
+        void el.offsetWidth;
+        requestAnimationFrame(() => {
+          el.style.transition = `transform ${duration}ms cubic-bezier(.18,.78,.25,1)`;
+          el.style.transform = 'translate3d(0,0,0) scale(1)';
+        });
+        setTimeout(() => {
+          el.style.transition = '';
+          el.style.transform = '';
+          el.style.zIndex = '';
+        }, duration + 30);
+      }
+    }
+    return maxDuration;
+  }
+
   applyClearAndGravity(cells, spawns) {
+    const previousPositions = this.capturePiecePositions();
     const clearedPieces = cells.filter(([r, c]) => this.board.grid[r][c] && this.board.grid[r][c].kind === 'piece').length;
     this.score += clearedPieces * 25;
     if (this.score > this.bestScore) {
@@ -576,6 +656,7 @@ class Game {
 
     this.board.applyGravity();
     this.render();
+    return this.animateBoardFall(previousPositions);
   }
 
   showModal(win) {
