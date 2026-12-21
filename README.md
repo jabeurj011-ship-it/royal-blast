@@ -62,3 +62,11 @@
 - Preview mode does not award coins, trophies, XP, event progress, or unlock campaign stages.
 - Added distinct board-frame color scenes for village, forest, ice, volcano, and wizard worlds.
 - Normal campaign progression remains sequential and unchanged.
+
+
+## V22 — تنويع المراحل
+- استبدال نمط التوليد المتكرر بعشرة تخطيطات مختلفة للوحة تتناوب عبر المراحل.
+- إضافة لوحات ذات فراغات ثابتة وأشكال هندسية مختلفة، مع اختلاف توزيع العشب والأهداف وعدد الحركات.
+- الإبقاء على مراحل الزعماء كل عشر مراحل، مع تصاعد صحة الزعيم ومتطلبات المرحلة.
+- إظهار رقم التحديث V22 أسفل عنوان اللعبة، وتحديث أرقام ملفات CSS/JS لمنع تحميل النسخة القديمة من الذاكرة المؤقتة.
+- ما زالت آليات الأهداف المدعومة في هذه النسخة هي إزالة العشب ومواجهة الزعيم؛ الأنواع الجديدة مثل الجليد والقنابل المتحركة تحتاج برمجة مستقلة لاحقاً.

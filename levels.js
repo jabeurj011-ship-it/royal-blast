@@ -10,30 +10,71 @@ function worldForLevel(id) {
   return WORLD_DEFS.find(w => id >= w.start && id <= w.end) || WORLD_DEFS[0];
 }
 
+// 10 تخطيطات لعب مختلفة تتناوب وتتطور عبر المراحل.
+// الخانة # تعني فراغاً ثابتاً، و G عشباً يجب إزالته.
+const LEVEL_PATTERNS = [
+  [".......",".......",".......",".......",".......",".......",".......","......."],
+  ["...#...",".......",".......",".......",".......",".......",".......","...#..."],
+  ["..###..",".#####.",".......",".......",".......",".......",".#####.","..###.."],
+  [".......","..###..","..###..",".......",".......","..###..","..###..","......."],
+  [".......",".#...#.",".......",".......",".......",".......",".#...#.","......."],
+  ["..#.#..",".......",".......",".......",".......",".......",".......","..#.#.."],
+  [".......",".......",".#####.",".......",".......",".#####.",".......","......."],
+  ["...#...","..###..",".#####.",".......",".......",".#####.","..###..","...#..."],
+  [".......",".......","##...##","##...##","##...##","##...##",".......","......."],
+  ["#.....#",".#...#.","..#.#..","...#...","...#...","..#.#..",".#...#.","#.....#"]
+];
+
 function makeLevel(id) {
   const world = worldForLevel(id);
   const difficulty = Math.floor((id - 1) / 10);
   const isBoss = id % 10 === 0;
   const rows = 8, cols = 7;
+  const patternIndex = (id - 1) % LEVEL_PATTERNS.length;
+  const mask = LEVEL_PATTERNS[patternIndex];
   const layout = [];
+  let pieceIndex = 0;
+
   for (let r = 0; r < rows; r++) {
     const row = [];
     for (let c = 0; c < cols; c++) {
-      // Grass patches become denser as the campaign advances.
-      const patch = ((r * 7 + c * 3 + id) % Math.max(4, 11 - Math.floor(id / 18))) === 0;
-      row.push(patch ? 'grass' : (r * 3 + c * 2 + id) % 4);
+      if (mask[r][c] === '#') {
+        row.push(-1);
+        continue;
+      }
+      // توزيع ثابت لكنه مختلف لكل مرحلة، مع زيادة العشب تدريجياً.
+      const seed = (id * 17 + r * 11 + c * 7 + patternIndex * 13) % 29;
+      const grassThreshold = Math.min(11, 3 + Math.floor(id / 13));
+      const grass = seed < grassThreshold && ((r + c + id) % 3 !== 0);
+      row.push(grass ? 'grass' : ((id * 3 + r * 5 + c * 2 + pieceIndex++) % 4));
     }
     layout.push(row);
   }
+
   const grassCount = layout.flat().filter(v => v === 'grass').length;
-  const moves = Math.max(14, 25 - difficulty);
+  // ضمان وجود هدف قابل للتحقيق حتى في التخطيطات الصغيرة.
+  if (grassCount < 5) {
+    let placed = 0;
+    for (let r = 0; r < rows && placed < 5; r++) {
+      for (let c = 0; c < cols && placed < 5; c++) {
+        if (layout[r][c] !== -1 && layout[r][c] !== 'grass' && (r + c + id) % 2 === 0) {
+          layout[r][c] = 'grass';
+          placed++;
+        }
+      }
+    }
+  }
+
+  const finalGrass = layout.flat().filter(v => v === 'grass').length;
+  const moves = Math.max(14, 27 - difficulty - (patternIndex % 3));
   const targets = isBoss
-    ? { boss: 22 + Math.floor(id / 10) * 2, grass: Math.max(5, Math.floor(grassCount * 0.28)) }
-    : { grass: Math.min(grassCount, 7 + Math.floor(id / 8)) };
+    ? { boss: 20 + difficulty * 3, grass: Math.max(4, Math.floor(finalGrass * 0.35)) }
+    : { grass: Math.min(finalGrass, 5 + Math.floor(id / 7) + (patternIndex % 3)) };
+
   return {
     id, world: world.name, worldIcon: world.icon, theme: world.theme,
     rows, cols, moves, targets, isBoss, bossName: world.boss,
-    layout
+    layout, pattern: patternIndex + 1
   };
 }
 
