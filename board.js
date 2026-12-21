@@ -4,34 +4,12 @@ class Board {
     this.cols = level.cols;
     this.grid = level.layout.map(row =>
       row.map(cell => {
-        if (cell === 'safe2') return { kind: 'obstacle', type: 'safe', hp: 2 };
         if (cell === 'grass') return { kind: 'piece', color: Math.floor(Math.random() * 4), grass: true };
         if (cell === -1) return { kind: 'empty' };
         return { kind: 'piece', color: cell, grass: false };
       })
     );
-    this.resolveInitialMatches();
-  }
-
-  resolveInitialMatches() {
-    let guard = 0;
-    while (guard++ < 20) {
-      const runs = this.findMatch3Runs();
-      if (runs.length === 0) break;
-      runs.forEach(run => {
-        const [r, c] = run.cells[Math.floor(run.cells.length / 2)];
-        const cell = this.grid[r][c];
-        if (cell && cell.kind === 'piece') {
-          const forbidden = new Set([run.color]);
-          if (c > 0 && this.grid[r][c - 1]?.kind === 'piece') forbidden.add(this.grid[r][c - 1].color);
-          if (c + 1 < this.cols && this.grid[r][c + 1]?.kind === 'piece') forbidden.add(this.grid[r][c + 1].color);
-          if (r > 0 && this.grid[r - 1][c]?.kind === 'piece') forbidden.add(this.grid[r - 1][c].color);
-          if (r + 1 < this.rows && this.grid[r + 1][c]?.kind === 'piece') forbidden.add(this.grid[r + 1][c].color);
-          const choices = [0, 1, 2, 3].filter(col => !forbidden.has(col));
-          cell.color = choices.length ? choices[0] : (cell.color + 1) % 4;
-        }
-      });
-    }
+    this.sanitizeBoard(true);
   }
 
   inBounds(r, c) {
@@ -44,6 +22,99 @@ class Board {
 
   isMatchable(cell) {
     return cell && cell.kind === 'piece' && !cell.booster;
+  }
+
+  // يمنع التجمعات الخطية >= 3 وكذلك تجمعات 2x2 (2 فوق و2 تحت) من نفس اللون
+  hasForbiddenClusters() {
+    if (this.findMatch3Runs().length > 0) return true;
+    for (let r = 0; r < this.rows - 1; r++) {
+      for (let c = 0; c < this.cols - 1; c++) {
+        const a = this.grid[r][c];
+        const b = this.grid[r][c + 1];
+        const d = this.grid[r + 1][c];
+        const e = this.grid[r + 1][c + 1];
+        if (this.isMatchable(a) && this.isMatchable(b) && this.isMatchable(d) && this.isMatchable(e)) {
+          if (a.color === b.color && a.color === d.color && a.color === e.color) {
+            return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  pickSafeColor(r, c, fallbackColor = 0) {
+    const counts = [0, 0, 0, 0];
+    const forbidden = new Set();
+
+    const dirs = [
+      [1,0],[-1,0],[0,1],[0,-1]
+    ];
+    dirs.forEach(([dr, dc]) => {
+      const nr = r + dr, nc = c + dc;
+      if (this.inBounds(nr, nc) && this.isMatchable(this.grid[nr][nc])) {
+        const col = this.grid[nr][nc].color;
+        counts[col]++;
+      }
+    });
+
+    // منع تكوين 3 أفقياً أو عمودياً
+    if (c >= 2 && this.isMatchable(this.grid[r][c-1]) && this.isMatchable(this.grid[r][c-2]) && this.grid[r][c-1].color === this.grid[r][c-2].color) {
+      forbidden.add(this.grid[r][c-1].color);
+    }
+    if (c + 2 < this.cols && this.isMatchable(this.grid[r][c+1]) && this.isMatchable(this.grid[r][c+2]) && this.grid[r][c+1].color === this.grid[r][c+2].color) {
+      forbidden.add(this.grid[r][c+1].color);
+    }
+    if (c > 0 && c + 1 < this.cols && this.isMatchable(this.grid[r][c-1]) && this.isMatchable(this.grid[r][c+1]) && this.grid[r][c-1].color === this.grid[r][c+1].color) {
+      forbidden.add(this.grid[r][c-1].color);
+    }
+    if (r >= 2 && this.isMatchable(this.grid[r-1][c]) && this.isMatchable(this.grid[r-2][c]) && this.grid[r-1][c].color === this.grid[r-2][c].color) {
+      forbidden.add(this.grid[r-1][c].color);
+    }
+    if (r + 2 < this.rows && this.isMatchable(this.grid[r+1][c]) && this.isMatchable(this.grid[r+2][c]) && this.grid[r+1][c].color === this.grid[r+2][c].color) {
+      forbidden.add(this.grid[r+1][c].color);
+    }
+    if (r > 0 && r + 1 < this.rows && this.isMatchable(this.grid[r-1][c]) && this.isMatchable(this.grid[r+1][c]) && this.grid[r-1][c].color === this.grid[r+1][c].color) {
+      forbidden.add(this.grid[r-1][c].color);
+    }
+
+    // منع تكوين 2x2
+    const blocks2x2 = [
+      [[0,1],[1,0],[1,1]],
+      [[0,-1],[1,-1],[1,0]],
+      [[-1,0],[-1,1],[0,1]],
+      [[-1,-1],[-1,0],[0,-1]]
+    ];
+    blocks2x2.forEach(pat => {
+      const cols = pat.map(([dr, dc]) => this.inBounds(r+dr, c+dc) && this.isMatchable(this.grid[r+dr][c+dc]) ? this.grid[r+dr][c+dc].color : null);
+      if (cols[0] !== null && cols[0] === cols[1] && cols[1] === cols[2]) {
+        forbidden.add(cols[0]);
+      }
+    });
+
+    const candidates = [0, 1, 2, 3].filter(col => !forbidden.has(col));
+    if (candidates.length > 0) {
+      candidates.sort((a, b) => counts[a] - counts[b]);
+      return candidates[0];
+    }
+    return (fallbackColor + 1) % 4;
+  }
+
+  sanitizeBoard(markDropped = false) {
+    for (let pass = 0; pass < 6; pass++) {
+      if (!this.hasForbiddenClusters()) break;
+      for (let r = 0; r < this.rows; r++) {
+        for (let c = 0; c < this.cols; c++) {
+          const cell = this.grid[r][c];
+          if (!this.isMatchable(cell)) continue;
+          const nextColor = this.pickSafeColor(r, c, cell.color);
+          if (nextColor !== cell.color) {
+            cell.color = nextColor;
+            if (markDropped) cell.dropped = true;
+          }
+        }
+      }
+    }
   }
 
   findMatch3Runs() {
@@ -88,33 +159,13 @@ class Board {
     return runs;
   }
 
-  damageAdjacentObstacles(cells, targetsCollected) {
-    const hit = new Set();
-    cells.forEach(([r, c]) => {
-      [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr, dc]) => {
-        const nr = r + dr, nc = c + dc;
-        const key = `${nr},${nc}`;
-        if (!this.inBounds(nr, nc) || hit.has(key)) return;
-        const cell = this.grid[nr][nc];
-        if (cell && cell.kind === 'obstacle' && cell.type === 'safe') {
-          hit.add(key);
-          cell.hp -= 1;
-          if (cell.hp <= 0) {
-            this.grid[nr][nc] = { kind: 'piece', color: Math.floor(Math.random() * 4), grass: false, dropped: true };
-            targetsCollected.safe = (targetsCollected.safe || 0) + 1;
-          }
-        }
-      });
-    });
-  }
-
   applyGravity() {
     for (let c = 0; c < this.cols; c++) {
       let writeRow = this.rows - 1;
       for (let r = this.rows - 1; r >= 0; r--) {
         const cell = this.grid[r][c];
         if (!cell) continue;
-        if (cell.kind === 'obstacle' || cell.kind === 'empty') {
+        if (cell.kind === 'empty') {
           writeRow = r - 1;
           continue;
         }
@@ -130,9 +181,15 @@ class Board {
       for (let r = writeRow; r >= 0; r--) {
         const cell = this.grid[r][c];
         if (!cell || cell.kind === 'cleared') {
-          this.grid[r][c] = { kind: 'piece', color: Math.floor(Math.random() * 4), grass: false, dropped: true };
+          this.grid[r][c] = {
+            kind: 'piece',
+            color: this.pickSafeColor(r, c, Math.floor(Math.random() * 4)),
+            grass: false,
+            dropped: true
+          };
         }
       }
     }
+    this.sanitizeBoard(true);
   }
 }

@@ -1,4 +1,4 @@
-const TARGET_LABELS = { grass: 'عشب', safe: 'خزائن' };
+const TARGET_LABELS = { grass: 'عشب' };
 
 class Game {
   constructor() {
@@ -59,7 +59,7 @@ class Game {
     const sample = document.querySelector('.cell:not(.empty)');
     if (!sample) return 48;
     const rect = sample.getBoundingClientRect();
-    return rect.width + 4;
+    return rect.width + 5;
   }
 
   bindBoardInput() {
@@ -403,29 +403,16 @@ class Game {
   processRuns(runs, pivot) {
     this.busy = true;
     const cleared = new Set();
-    const spawns = [];
 
     runs.forEach(run => {
       run.cells.forEach(([r, c]) => cleared.add(`${r},${c}`));
-      const len = run.cells.length;
-      const anchor = run.cells.find(([r, c]) => r === pivot.r && c === pivot.c) || run.cells[Math.floor(len / 2)];
-      if (len >= 5) {
-        spawns.push({ r: anchor[0], c: anchor[1], type: 'disco', color: run.color });
-      } else if (len === 4) {
-        const type = run.dir === 'h' ? 'rocket_v' : 'rocket_h';
-        spawns.push({ r: anchor[0], c: anchor[1], type, color: run.color });
-      }
     });
-
-    if (runs.length >= 2 && spawns.length === 0) {
-      spawns.push({ r: pivot.r, c: pivot.c, type: 'tnt', color: runs[0].color });
-    }
 
     const coords = [...cleared].map(k => k.split(',').map(Number));
     this.animateClear(coords);
 
     setTimeout(() => {
-      this.applyClearAndGravity(coords, spawns);
+      this.applyClearAndGravity(coords, []);
       const nextRuns = this.board.findMatch3Runs();
       if (nextRuns.length > 0) {
         this.processRuns(nextRuns, nextRuns[0].cells[0]);
@@ -466,16 +453,8 @@ class Game {
           cell.grass = false;
         }
         this.board.grid[r][c] = { kind: 'cleared' };
-      } else if (cell.kind === 'obstacle' && cell.type === 'safe') {
-        cell.hp -= 1;
-        if (cell.hp <= 0) {
-          this.board.grid[r][c] = { kind: 'cleared' };
-          this.collected.safe = (this.collected.safe || 0) + 1;
-        }
       }
     });
-
-    this.board.damageAdjacentObstacles(cells, this.collected);
 
     spawns.forEach(sp => {
       if (this.board.inBounds(sp.r, sp.c)) {
@@ -529,9 +508,6 @@ class Game {
         }
         if (!cell || cell.kind === 'empty') {
           div.classList.add('empty');
-        } else if (cell.kind === 'obstacle') {
-          div.classList.add('safe');
-          div.textContent = `🔒${cell.hp}`;
         } else {
           if (cell.dropped) {
             div.classList.add('drop-in');
