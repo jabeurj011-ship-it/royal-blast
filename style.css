@@ -66,3 +66,33 @@ button{font:inherit}.app{width:100%;max-width:480px;height:100dvh;min-height:560
   letter-spacing:.25px;
   text-shadow:0 1px 5px rgba(251,191,36,.35);
 }
+
+
+/* V23: fit the complete puzzle grid inside the visible board on mobile */
+.board-wrap { min-height:0; }
+.board {
+  height:100%;
+  width:auto;
+  max-width:100%;
+  max-height:100%;
+  aspect-ratio:7 / 8;
+  grid-template-rows:repeat(8,minmax(0,1fr));
+  align-content:stretch;
+}
+.cell {
+  min-width:0;
+  min-height:0;
+  aspect-ratio:auto;
+}
+@media (max-height:760px) {
+  .app { gap:5px; padding-top:5px; padding-bottom:5px; }
+  .topbar { min-height:38px; }
+  .brand-crown { width:34px; height:34px; }
+  .quick-nav button { min-height:42px; padding-top:4px; padding-bottom:4px; }
+  .hud { padding:4px 7px; }
+  .avatar { width:36px; height:36px; }
+  .moves { font-size:22px; }
+  .score-bar { padding:3px 8px; }
+  .dock { padding:4px; }
+  .tool { padding:5px 9px; }
+}
