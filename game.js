@@ -297,11 +297,12 @@ class Game {
 
     this.swapCells(r1, c1, r2, c2);
 
+    const runs = this.board.findMatch3Runs();
     const clusters = this.board.findConnectedClusters(5);
-    if (clusters.length > 0) {
+    if (runs.length > 0 || clusters.length > 0) {
       this.moves--;
       this.pulseAvatar();
-      this.processClusters(clusters, { r: r2, c: c2 });
+      this.processMatches(runs, clusters, { r: r2, c: c2 });
       return;
     }
 
@@ -311,14 +312,23 @@ class Game {
     this.busy = false;
   }
 
-  processClusters(clusters, pivot) {
+  processMatches(runs, clusters, pivot) {
     this.busy = true;
     const cleared = new Set();
     const spawns = [];
+    const usedAnchors = new Set();
+
+    runs.forEach(run => {
+      run.cells.forEach(([r, c]) => cleared.add(`${r},${c}`));
+    });
 
     clusters.forEach(cluster => {
       cluster.cells.forEach(([r, c]) => cleared.add(`${r},${c}`));
       const anchor = cluster.cells.find(([r, c]) => r === pivot.r && c === pivot.c) || cluster.cells[0];
+      const key = `${anchor[0]},${anchor[1]}`;
+      if (usedAnchors.has(key)) return;
+      usedAnchors.add(key);
+
       if (cluster.cells.length >= 6) {
         const dir = Math.random() < 0.5 ? 'rocket_h' : 'rocket_v';
         spawns.push({ r: anchor[0], c: anchor[1], type: dir, color: cluster.color });
@@ -332,9 +342,11 @@ class Game {
 
     setTimeout(() => {
       this.applyClearAndGravity(coords, spawns);
+      const nextRuns = this.board.findMatch3Runs();
       const nextClusters = this.board.findConnectedClusters(5);
-      if (nextClusters.length > 0) {
-        this.processClusters(nextClusters, nextClusters[0].cells[0]);
+      if (nextRuns.length > 0 || nextClusters.length > 0) {
+        const fallbackPivot = (nextClusters[0] && nextClusters[0].cells[0]) || (nextRuns[0] && nextRuns[0].cells[0]) || pivot;
+        this.processMatches(nextRuns, nextClusters, fallbackPivot);
       } else {
         this.busy = false;
         this.render();
