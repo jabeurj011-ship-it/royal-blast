@@ -24,7 +24,6 @@ class Board {
     return cell && cell.kind === 'piece' && !cell.booster;
   }
 
-  // يمنع التجمعات الخطية >= 3 وكذلك تجمعات 2x2 (2 فوق و2 تحت) من نفس اللون
   hasForbiddenClusters() {
     if (this.findMatch3Runs().length > 0) return true;
     for (let r = 0; r < this.rows - 1; r++) {
@@ -47,38 +46,20 @@ class Board {
     const counts = [0, 0, 0, 0];
     const forbidden = new Set();
 
-    const dirs = [
-      [1,0],[-1,0],[0,1],[0,-1]
-    ];
-    dirs.forEach(([dr, dc]) => {
+    [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr, dc]) => {
       const nr = r + dr, nc = c + dc;
       if (this.inBounds(nr, nc) && this.isMatchable(this.grid[nr][nc])) {
-        const col = this.grid[nr][nc].color;
-        counts[col]++;
+        counts[this.grid[nr][nc].color]++;
       }
     });
 
-    // منع تكوين 3 أفقياً أو عمودياً
-    if (c >= 2 && this.isMatchable(this.grid[r][c-1]) && this.isMatchable(this.grid[r][c-2]) && this.grid[r][c-1].color === this.grid[r][c-2].color) {
-      forbidden.add(this.grid[r][c-1].color);
-    }
-    if (c + 2 < this.cols && this.isMatchable(this.grid[r][c+1]) && this.isMatchable(this.grid[r][c+2]) && this.grid[r][c+1].color === this.grid[r][c+2].color) {
-      forbidden.add(this.grid[r][c+1].color);
-    }
-    if (c > 0 && c + 1 < this.cols && this.isMatchable(this.grid[r][c-1]) && this.isMatchable(this.grid[r][c+1]) && this.grid[r][c-1].color === this.grid[r][c+1].color) {
-      forbidden.add(this.grid[r][c-1].color);
-    }
-    if (r >= 2 && this.isMatchable(this.grid[r-1][c]) && this.isMatchable(this.grid[r-2][c]) && this.grid[r-1][c].color === this.grid[r-2][c].color) {
-      forbidden.add(this.grid[r-1][c].color);
-    }
-    if (r + 2 < this.rows && this.isMatchable(this.grid[r+1][c]) && this.isMatchable(this.grid[r+2][c]) && this.grid[r+1][c].color === this.grid[r+2][c].color) {
-      forbidden.add(this.grid[r+1][c].color);
-    }
-    if (r > 0 && r + 1 < this.rows && this.isMatchable(this.grid[r-1][c]) && this.isMatchable(this.grid[r+1][c]) && this.grid[r-1][c].color === this.grid[r+1][c].color) {
-      forbidden.add(this.grid[r-1][c].color);
-    }
+    if (c >= 2 && this.isMatchable(this.grid[r][c-1]) && this.isMatchable(this.grid[r][c-2]) && this.grid[r][c-1].color === this.grid[r][c-2].color) forbidden.add(this.grid[r][c-1].color);
+    if (c + 2 < this.cols && this.isMatchable(this.grid[r][c+1]) && this.isMatchable(this.grid[r][c+2]) && this.grid[r][c+1].color === this.grid[r][c+2].color) forbidden.add(this.grid[r][c+1].color);
+    if (c > 0 && c + 1 < this.cols && this.isMatchable(this.grid[r][c-1]) && this.isMatchable(this.grid[r][c+1]) && this.grid[r][c-1].color === this.grid[r][c+1].color) forbidden.add(this.grid[r][c-1].color);
+    if (r >= 2 && this.isMatchable(this.grid[r-1][c]) && this.isMatchable(this.grid[r-2][c]) && this.grid[r-1][c].color === this.grid[r-2][c].color) forbidden.add(this.grid[r-1][c].color);
+    if (r + 2 < this.rows && this.isMatchable(this.grid[r+1][c]) && this.isMatchable(this.grid[r+2][c]) && this.grid[r+1][c].color === this.grid[r+2][c].color) forbidden.add(this.grid[r+1][c].color);
+    if (r > 0 && r + 1 < this.rows && this.isMatchable(this.grid[r-1][c]) && this.isMatchable(this.grid[r+1][c]) && this.grid[r-1][c].color === this.grid[r+1][c].color) forbidden.add(this.grid[r-1][c].color);
 
-    // منع تكوين 2x2
     const blocks2x2 = [
       [[0,1],[1,0],[1,1]],
       [[0,-1],[1,-1],[1,0]],
@@ -87,9 +68,7 @@ class Board {
     ];
     blocks2x2.forEach(pat => {
       const cols = pat.map(([dr, dc]) => this.inBounds(r+dr, c+dc) && this.isMatchable(this.grid[r+dr][c+dc]) ? this.grid[r+dr][c+dc].color : null);
-      if (cols[0] !== null && cols[0] === cols[1] && cols[1] === cols[2]) {
-        forbidden.add(cols[0]);
-      }
+      if (cols[0] !== null && cols[0] === cols[1] && cols[1] === cols[2]) forbidden.add(cols[0]);
     });
 
     const candidates = [0, 1, 2, 3].filter(col => !forbidden.has(col));
@@ -119,16 +98,13 @@ class Board {
 
   findMatch3Runs() {
     const runs = [];
-
     for (let r = 0; r < this.rows; r++) {
       let c = 0;
       while (c < this.cols) {
         const start = this.grid[r][c];
         if (!this.isMatchable(start)) { c++; continue; }
         let end = c + 1;
-        while (end < this.cols && this.isMatchable(this.grid[r][end]) && this.grid[r][end].color === start.color) {
-          end++;
-        }
+        while (end < this.cols && this.isMatchable(this.grid[r][end]) && this.grid[r][end].color === start.color) end++;
         if (end - c >= 3) {
           const cells = [];
           for (let k = c; k < end; k++) cells.push([r, k]);
@@ -137,16 +113,13 @@ class Board {
         c = end;
       }
     }
-
     for (let c = 0; c < this.cols; c++) {
       let r = 0;
       while (r < this.rows) {
         const start = this.grid[r][c];
         if (!this.isMatchable(start)) { r++; continue; }
         let end = r + 1;
-        while (end < this.rows && this.isMatchable(this.grid[end][c]) && this.grid[end][c].color === start.color) {
-          end++;
-        }
+        while (end < this.rows && this.isMatchable(this.grid[end][c]) && this.grid[end][c].color === start.color) end++;
         if (end - r >= 3) {
           const cells = [];
           for (let k = r; k < end; k++) cells.push([k, c]);
@@ -155,8 +128,48 @@ class Board {
         r = end;
       }
     }
-
     return runs;
+  }
+
+  // كشف التجمعات المتصلة من نفس اللون (مثل 5 مربعات -> برميل، 6 مربعات أو أكثر -> سهم)
+  findConnectedClusters(minSize = 5) {
+    const visited = new Set();
+    const clusters = [];
+
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        const key = `${r},${c}`;
+        if (visited.has(key)) continue;
+        const start = this.grid[r][c];
+        if (!this.isMatchable(start)) continue;
+
+        const color = start.color;
+        const queue = [[r, c]];
+        const cells = [];
+        visited.add(key);
+
+        while (queue.length) {
+          const [cr, cc] = queue.shift();
+          cells.push([cr, cc]);
+          [[1,0],[-1,0],[0,1],[0,-1]].forEach(([dr, dc]) => {
+            const nr = cr + dr, nc = cc + dc;
+            const nKey = `${nr},${nc}`;
+            if (!this.inBounds(nr, nc) || visited.has(nKey)) return;
+            const next = this.grid[nr][nc];
+            if (this.isMatchable(next) && next.color === color) {
+              visited.add(nKey);
+              queue.push([nr, nc]);
+            }
+          });
+        }
+
+        if (cells.length >= minSize) {
+          clusters.push({ color, cells });
+        }
+      }
+    }
+
+    return clusters;
   }
 
   applyGravity() {

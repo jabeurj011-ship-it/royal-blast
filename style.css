@@ -76,7 +76,7 @@ body {
   border-radius: 12px;
   display: grid;
   place-items: center;
-  font-size: clamp(14px, 4.2vw, 20px);
+  font-size: clamp(15px, 4.5vw, 22px);
   font-weight: 800;
   user-select: none;
   -webkit-user-select: none;
@@ -86,27 +86,16 @@ body {
   box-shadow:
     0 5px 0 rgba(0,0,0,.32),
     0 8px 14px rgba(0,0,0,.25),
-    inset 0 2px 3px rgba(255,255,255,.65),
-    inset 0 -4px 6px rgba(0,0,0,.22);
+    inset 0 2px 3px rgba(255,255,255,.35),
+    inset 0 -4px 6px rgba(0,0,0,.24);
   transition: transform .2s cubic-bezier(.22,1,.36,1), opacity .18s ease, box-shadow .12s ease;
   will-change: transform;
-}
-.cell::before {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 8%;
-  right: 8%;
-  height: 42%;
-  border-radius: 10px 10px 60% 60%;
-  background: linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,.04));
-  pointer-events: none;
 }
 .cell.dragging {
   z-index: 40 !important;
   transition: none !important;
   outline: 3px solid #ffffff;
-  box-shadow: 0 14px 28px rgba(0,0,0,.55), inset 0 2px 4px rgba(255,255,255,.8);
+  box-shadow: 0 14px 28px rgba(0,0,0,.55);
 }
 .cell.drag-neighbor {
   z-index: 30 !important;
@@ -145,53 +134,48 @@ body {
   opacity: 0;
 }
 .cell.empty { background: transparent; box-shadow: none; pointer-events: none; }
-.cell.empty::before { display: none; }
 
-/* ألوان ناصعة ولامعة باحترافية */
+/* ألوان ناصعة وبراقة بدون مسحة بيضاء */
 .cell.c0 {
-  background: linear-gradient(155deg, #ff6b81 0%, #ff2e4c 52%, #b5122b 100%);
-  border: 1px solid rgba(255,255,255,.45);
+  background: linear-gradient(155deg, #ff5e78 0%, #ff2e4c 52%, #b5122b 100%);
+  border: 1px solid rgba(255, 190, 200, .4);
 }
 .cell.c1 {
-  background: linear-gradient(155deg, #34f5c5 0%, #00c49a 52%, #007a5e 100%);
-  border: 1px solid rgba(255,255,255,.45);
+  background: linear-gradient(155deg, #28e8b8 0%, #00c49a 52%, #007a5e 100%);
+  border: 1px solid rgba(170, 255, 232, .4);
 }
 .cell.c2 {
-  background: linear-gradient(155deg, #60b5ff 0%, #1d8cf8 52%, #0c4da2 100%);
-  border: 1px solid rgba(255,255,255,.45);
+  background: linear-gradient(155deg, #56aeff 0%, #1d8cf8 52%, #0c4da2 100%);
+  border: 1px solid rgba(180, 224, 255, .4);
 }
 .cell.c3 {
-  background: linear-gradient(155deg, #fff078 0%, #ffbe0b 52%, #d97706 100%);
+  background: linear-gradient(155deg, #ffe047 0%, #ffbe0b 52%, #d97706 100%);
   color: #1f1b0a;
-  border: 1px solid rgba(255,255,255,.65);
+  border: 1px solid rgba(255, 240, 160, .5);
 }
 
 .cell.grass {
   box-shadow:
     0 5px 0 rgba(0,0,0,.32),
-    inset 0 0 0 3px #ecfdf5,
-    inset 0 0 12px rgba(52, 245, 197, .85);
+    inset 0 0 0 3px #6ee7b7,
+    inset 0 0 12px rgba(16, 185, 129, .75);
 }
-.cell.tnt {
-  background: linear-gradient(155deg, #ff7b7b, #d90429 60%, #780000);
-  border: 2px solid #fff;
-  box-shadow: 0 0 14px rgba(255, 77, 109, .85);
+
+/* بونيس برميل المتفجرات (5 مربعات أو أكثر) */
+.cell.barrel {
+  background: linear-gradient(155deg, #fb923c 0%, #ea580c 55%, #7c2d12 100%);
+  border: 2px solid #fde68a;
+  box-shadow: 0 0 14px rgba(251, 146, 60, .85);
 }
-.cell.rocket_h {
-  background: linear-gradient(155deg, #c084fc, #7e22ce 60%, #3b0764);
-  border: 2px solid #fff;
-  box-shadow: 0 0 14px rgba(192, 132, 252, .85);
-}
+
+/* بونيس السهم (6 مربعات أو أكثر) */
+.cell.rocket_h,
 .cell.rocket_v {
-  background: linear-gradient(155deg, #67e8f9, #0284c7 60%, #082f49);
-  border: 2px solid #fff;
-  box-shadow: 0 0 14px rgba(103, 232, 249, .85);
+  background: linear-gradient(155deg, #38bdf8 0%, #2563eb 55%, #1e1b4b 100%);
+  border: 2px solid #bae6fd;
+  box-shadow: 0 0 14px rgba(56, 189, 248, .85);
 }
-.cell.disco {
-  background: linear-gradient(155deg, #fef08a, #f59e0b 55%, #111827);
-  border: 2px solid #fff;
-  box-shadow: 0 0 16px rgba(254, 240, 138, .95);
-}
+
 .dock {
   display: flex;
   justify-content: space-around;

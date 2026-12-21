@@ -95,7 +95,7 @@ class Game {
         this.activeTool = null;
         this.updateToolButtons();
         const cleared = new Set();
-        Boosters.trigger(this.board, r, c, 'tnt', cleared);
+        Boosters.trigger(this.board, r, c, 'barrel', cleared);
         this.resolveMove([...cleared].map(k => k.split(',').map(Number)), false);
         return;
       }
@@ -108,17 +108,8 @@ class Game {
       }
 
       this.dragState = {
-        pointerId,
-        r,
-        c,
-        startX: clientX,
-        startY: clientY,
-        step,
-        axis: null,
-        target: null,
-        sourceEl,
-        targetEl: null,
-        committed: false
+        pointerId, r, c, startX: clientX, startY: clientY,
+        step, axis: null, target: null, sourceEl, targetEl: null, committed: false
       };
     };
 
@@ -129,17 +120,10 @@ class Game {
 
       const dx = clientX - st.startX;
       const dy = clientY - st.startY;
-      const absX = Math.abs(dx);
-      const absY = Math.abs(dy);
-
-      if (!st.axis && (absX > 4 || absY > 4)) {
-        st.axis = absX >= absY ? 'x' : 'y';
-      }
+      if (!st.axis && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) st.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
 
       let offset = 0;
-      let nr = st.r;
-      let nc = st.c;
-
+      let nr = st.r, nc = st.c;
       if (st.axis === 'x') {
         const sign = dx >= 0 ? 1 : -1;
         nc = st.c + sign;
@@ -202,10 +186,8 @@ class Game {
       this.dragState = null;
 
       if (st.committed) return;
-
-      if (movedDist < 10) {
-        this.onCellTap(r1, c1);
-      } else if (target) {
+      if (movedDist < 10) this.onCellTap(r1, c1);
+      else if (target) {
         this.selected = null;
         this.animateSwapAndCommit(r1, c1, target.r, target.c);
       }
@@ -227,25 +209,6 @@ class Game {
       };
       boardEl.addEventListener('pointerup', finishPointer);
       boardEl.addEventListener('pointercancel', finishPointer);
-    } else {
-      boardEl.addEventListener('touchstart', (e) => {
-        if (!e.touches.length) return;
-        e.preventDefault();
-        startDrag(e.touches[0].clientX, e.touches[0].clientY, null);
-      }, { passive: false });
-      boardEl.addEventListener('touchmove', (e) => {
-        if (!e.touches.length) return;
-        e.preventDefault();
-        moveDrag(e.touches[0].clientX, e.touches[0].clientY, null);
-      }, { passive: false });
-      boardEl.addEventListener('touchend', (e) => {
-        if (!e.changedTouches.length) return;
-        e.preventDefault();
-        endDrag(e.changedTouches[0].clientX, e.changedTouches[0].clientY, null);
-      }, { passive: false });
-      boardEl.addEventListener('mousedown', (e) => startDrag(e.clientX, e.clientY, null));
-      window.addEventListener('mousemove', (e) => moveDrag(e.clientX, e.clientY, null));
-      window.addEventListener('mouseup', (e) => endDrag(e.clientX, e.clientY, null));
     }
   }
 
@@ -266,9 +229,7 @@ class Game {
         el1.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.06)`;
         el2.style.transform = `translate3d(${-dx}px, ${-dy}px, 0) scale(1.06)`;
       });
-      setTimeout(() => {
-        this.trySwap(r1, c1, r2, c2);
-      }, 210);
+      setTimeout(() => this.trySwap(r1, c1, r2, c2), 210);
     } else {
       this.trySwap(r1, c1, r2, c2);
     }
@@ -336,46 +297,50 @@ class Game {
 
     this.swapCells(r1, c1, r2, c2);
 
-    const combo = this.detectBoosterCombo(a, b, r2, c2);
-    if (combo) {
+    const clusters = this.board.findConnectedClusters(5);
+    if (clusters.length > 0) {
       this.moves--;
       this.pulseAvatar();
-      const cleared = new Set();
-      Boosters.trigger(this.board, combo.r, combo.c, combo.mode, cleared, new Set(), combo.targetColor);
-      this.resolveMove([...cleared].map(k => k.split(',').map(Number)), false);
+      this.processClusters(clusters, { r: r2, c: c2 });
       return;
     }
 
-    const runs = this.board.findMatch3Runs();
-    if (runs.length === 0) {
-      this.swapCells(r1, c1, r2, c2);
-      this.render();
-      this.shakeCells([[r1, c1], [r2, c2]]);
-      this.busy = false;
-      return;
-    }
-
-    this.moves--;
-    this.pulseAvatar();
-    this.processRuns(runs, { r: r2, c: c2 });
+    this.swapCells(r1, c1, r2, c2);
+    this.render();
+    this.shakeCells([[r1, c1], [r2, c2]]);
+    this.busy = false;
   }
 
-  detectBoosterCombo(a, b, r, c) {
-    const ba = a.booster;
-    const bb = b.booster;
-    if (!ba && !bb) return null;
+  processClusters(clusters, pivot) {
+    this.busy = true;
+    const cleared = new Set();
+    const spawns = [];
 
-    if (ba === 'disco' && bb === 'disco') return { r, c, mode: 'combo_disco_all', targetColor: null };
-    if (ba === 'disco') return { r, c, mode: 'disco', targetColor: b.color };
-    if (bb === 'disco') return { r, c, mode: 'disco', targetColor: a.color };
+    clusters.forEach(cluster => {
+      cluster.cells.forEach(([r, c]) => cleared.add(`${r},${c}`));
+      const anchor = cluster.cells.find(([r, c]) => r === pivot.r && c === pivot.c) || cluster.cells[0];
+      if (cluster.cells.length >= 6) {
+        const dir = Math.random() < 0.5 ? 'rocket_h' : 'rocket_v';
+        spawns.push({ r: anchor[0], c: anchor[1], type: dir, color: cluster.color });
+      } else if (cluster.cells.length === 5) {
+        spawns.push({ r: anchor[0], c: anchor[1], type: 'barrel', color: cluster.color });
+      }
+    });
 
-    const isRocketA = ba === 'rocket_h' || ba === 'rocket_v';
-    const isRocketB = bb === 'rocket_h' || bb === 'rocket_v';
-    if (isRocketA && isRocketB) return { r, c, mode: 'combo_cross', targetColor: null };
-    if ((ba === 'tnt' && isRocketB) || (bb === 'tnt' && isRocketA)) return { r, c, mode: 'combo_tnt_rocket', targetColor: null };
-    if (ba === 'tnt' && bb === 'tnt') return { r, c, mode: 'combo_mega_tnt', targetColor: null };
+    const coords = [...cleared].map(k => k.split(',').map(Number));
+    this.animateClear(coords);
 
-    return null;
+    setTimeout(() => {
+      this.applyClearAndGravity(coords, spawns);
+      const nextClusters = this.board.findConnectedClusters(5);
+      if (nextClusters.length > 0) {
+        this.processClusters(nextClusters, nextClusters[0].cells[0]);
+      } else {
+        this.busy = false;
+        this.render();
+        this.checkEnd();
+      }
+    }, 180);
   }
 
   shakeCells(coords) {
@@ -398,30 +363,6 @@ class Game {
     const tmp = this.board.grid[r1][c1];
     this.board.grid[r1][c1] = this.board.grid[r2][c2];
     this.board.grid[r2][c2] = tmp;
-  }
-
-  processRuns(runs, pivot) {
-    this.busy = true;
-    const cleared = new Set();
-
-    runs.forEach(run => {
-      run.cells.forEach(([r, c]) => cleared.add(`${r},${c}`));
-    });
-
-    const coords = [...cleared].map(k => k.split(',').map(Number));
-    this.animateClear(coords);
-
-    setTimeout(() => {
-      this.applyClearAndGravity(coords, []);
-      const nextRuns = this.board.findMatch3Runs();
-      if (nextRuns.length > 0) {
-        this.processRuns(nextRuns, nextRuns[0].cells[0]);
-      } else {
-        this.busy = false;
-        this.render();
-        this.checkEnd();
-      }
-    }, 180);
   }
 
   animateClear(coords) {
@@ -514,18 +455,15 @@ class Game {
             cell.dropped = false;
           }
           if (cell.grass) div.classList.add('grass');
-          if (cell.booster === 'tnt') {
-            div.classList.add('tnt');
-            div.textContent = '💣';
+          if (cell.booster === 'barrel') {
+            div.classList.add('barrel');
+            div.textContent = '🛢️';
           } else if (cell.booster === 'rocket_h') {
             div.classList.add('rocket_h');
             div.textContent = '➡️';
           } else if (cell.booster === 'rocket_v') {
             div.classList.add('rocket_v');
             div.textContent = '⬇️';
-          } else if (cell.booster === 'disco') {
-            div.classList.add('disco');
-            div.textContent = '🪩';
           } else {
             div.classList.add(`c${cell.color}`);
           }
