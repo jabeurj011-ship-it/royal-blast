@@ -98,6 +98,10 @@ class Game {
     this.busy = false;
     this.score = 0;
     this.bestScore = parseInt(localStorage.getItem('color_kingdom_best') || '0', 10) || 0;
+    this.trophyPoints = Math.max(0, Number(localStorage.getItem('color_kingdom_trophies') || '0'));
+    this.xp = Math.max(0, Number(localStorage.getItem('color_kingdom_xp') || '0'));
+    this.petLevel = Math.max(1, Number(localStorage.getItem('color_kingdom_pet_level') || '1'));
+    this.eventProgress = Math.max(0, Number(localStorage.getItem('color_kingdom_event') || '0'));
     this.bindUI();
     this.bindBoardInput();
     this.startLevel(this.levelIndex);
@@ -673,6 +677,13 @@ class Game {
       localStorage.setItem('color_kingdom_unlocked', String(this.maxUnlocked));
       this.saveProgress(next);
       const earned = 120 + Math.max(0, this.moves) * 12 + Math.floor(this.score / 250);
+      const starsEarned = this.moves >= 10 ? 3 : (this.moves >= 4 ? 2 : 1);
+      this.trophyPoints += 40 + starsEarned * 20 + Math.floor(this.score / 100);
+      this.xp += 80 + starsEarned * 15;
+      this.eventProgress += 1;
+      localStorage.setItem('color_kingdom_trophies', String(this.trophyPoints));
+      localStorage.setItem('color_kingdom_xp', String(this.xp));
+      localStorage.setItem('color_kingdom_event', String(this.eventProgress));
       this.coins += earned; this.updateWallet();
       icon.textContent = this.level.isBoss ? '🐉' : '👑';
       title.textContent = this.level.isBoss ? 'انتصار أسطوري!' : 'أحسنت!';
@@ -711,8 +722,46 @@ class Game {
       host.innerHTML = `<h2 class="panel-title">🏰 خريطة المملكة</h2><p class="panel-sub">حرّر العوالم وافتح الطريق إلى قلعة الساحر.</p><div class="world-grid">${worlds}</div><div class="notice">أعلى مرحلة مفتوحة: ${this.maxUnlocked} من 100. كل انتصار يفتح المرحلة التالية.</div>`;
       host.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => { this.closePanel(); this.startLevel(Number(b.dataset.level)); }));
     } else if (type === 'tournament') {
-      const rows = [['🥇','ملكة الجواهر','12,840'],['🥈','DragonMaster','11,920'],['🥉','PuzzleHero','10,775'],['⭐','أنت',this.score.toLocaleString('en-US')]];
-      host.innerHTML = `<h2 class="panel-title">🏆 البطولة العالمية</h2><p class="panel-sub">تحديات موسمية وترتيب بين اللاعبين.</p>${rows.map((r,i)=>`<div class="leader-row ${i===3?'you':''}"><span>${r[0]} ${r[1]}</span><b>${r[2]} نقطة</b></div>`).join('')}<div class="notice"><b>معاينة واجهة فقط:</b> هذه النتائج تجريبية ومحلية وليست ترتيباً عالمياً مباشراً. تفعيل المنافسة الحقيقية يتطلب خادم حسابات ولوحة نتائج موثّقة واتصالاً بالإنترنت.</div>`;
+      const tier = this.trophyPoints >= 5000 ? '👑 الماسي' : this.trophyPoints >= 2500 ? '💎 البلاتيني' : this.trophyPoints >= 1000 ? '🥇 الذهبي' : this.trophyPoints >= 300 ? '🥈 الفضي' : '🥉 البرونزي';
+      const rows = [['🏆','نقاط الكؤوس',this.trophyPoints.toLocaleString('en-US')],['⭐','أفضل نتيجة',this.bestScore.toLocaleString('en-US')],['⚔️','نتيجة المرحلة الحالية',this.score.toLocaleString('en-US')]];
+      host.innerHTML = `<h2 class="panel-title">🏆 دوري COLOR KINGDOM</h2><p class="panel-sub">ارفع نقاط الكؤوس بإنهاء المراحل وتحقيق نتائج أعلى.</p>
+        <div class="league-banner"><strong>${tier}</strong><span>رتبتك الحالية</span></div>
+        ${rows.map(r=>`<div class="leader-row"><span>${r[0]} ${r[1]}</span><b>${r[2]}</b></div>`).join('')}
+        <div class="notice"><b>ملاحظة مهمة:</b> هذا دوري محلي تجريبي على جهازك، وليس ترتيباً عالمياً مباشراً. لا توجد حسابات لاعبين أو خادم أو تحقق ضد الغش في هذه الحزمة.</div>`;
+    } else if (type === 'creatures') {
+      const petXp = this.xp;
+      const nextPet = this.petLevel * 250;
+      host.innerHTML = `<h2 class="panel-title">🐉 رفقاء المملكة</h2>
+        <p class="panel-sub">اجمع الخبرة من المراحل وطوّر رفيقك السحري.</p>
+        <div class="pet-showcase"><div class="pet-emoji">🐲</div><b>تنين البلورات</b><span>المستوى ${this.petLevel}</span></div>
+        <div class="progress-line"><i style="width:${Math.min(100,(petXp % nextPet)/nextPet*100)}%"></i></div>
+        <p class="panel-sub">${petXp % nextPet} / ${nextPet} خبرة للمستوى التالي</p>
+        <button class="panel-action" id="upgrade-pet" ${petXp >= nextPet ? '' : 'disabled'}>تطوير الرفيق (${nextPet} XP)</button>
+        <div class="notice">قدرات الرفيق هنا تجميلية/تقدم محلي في V19. لم نفعّل تأثيرات تمنح أفضلية في البطولات.</div>`;
+      const upgrade = host.querySelector('#upgrade-pet');
+      if (upgrade) upgrade.addEventListener('click', () => {
+        if (this.xp < nextPet) return;
+        this.xp -= nextPet; this.petLevel++;
+        localStorage.setItem('color_kingdom_xp', String(this.xp));
+        localStorage.setItem('color_kingdom_pet_level', String(this.petLevel));
+        this.openPanel('creatures');
+      });
+    } else if (type === 'events') {
+      const progress = this.eventProgress % 5;
+      host.innerHTML = `<h2 class="panel-title">✨ حدث بوابة البلورات</h2>
+        <p class="panel-sub">أكمل خمس مراحل لفتح صندوق الحدث.</p>
+        <div class="event-portal">🌀💎</div>
+        <div class="progress-line"><i style="width:${progress/5*100}%"></i></div>
+        <div class="leader-row"><span>تقدم الحدث</span><b>${progress} / 5 مراحل</b></div>
+        <button class="panel-action" id="claim-event" ${progress !== 0 || this.eventProgress < 5 ? 'disabled' : ''}>استلام صندوق البلورات</button>
+        <div class="notice">الحدث يعمل محلياً في هذه النسخة: كل خمس مراحل مكتملة تمنح 300 قطعة ذهبية.</div>`;
+      const claimEvent = host.querySelector('#claim-event');
+      if (claimEvent) claimEvent.addEventListener('click', () => {
+        if (this.eventProgress < 5 || this.eventProgress % 5 !== 0) return;
+        this.eventProgress -= 5; this.coins += 300; this.updateWallet();
+        localStorage.setItem('color_kingdom_event', String(this.eventProgress));
+        this.openPanel('events');
+      });
     } else if (type === 'rewards') {
       const today = new Date().toISOString().slice(0,10), claimed = this.dailyClaimed === today;
       host.innerHTML = `<h2 class="panel-title">🎁 مكافآت المملكة</h2><p class="panel-sub">هدايا يومية تساعدك على مواصلة المغامرة.</p><div class="reward-grid"><div class="reward-card">هدية اليوم<strong>🪙 +150</strong><button id="claim-daily" ${claimed?'disabled':''}>${claimed?'تم الاستلام':'استلام الهدية'}</button></div><div class="reward-card">رصيدك الحالي<strong>🪙 ${this.coins}</strong><small>عملات افتراضية داخل اللعبة</small></div><div class="reward-card">أدوات المساعدة<strong>🔨 ${this.tools.hammer}</strong><small>💣 ${this.tools.bomb} قنابل</small></div><div class="reward-card">إنجازك<strong>⭐ ${this.maxUnlocked-1}/100</strong><small>مراحل مفتوحة</small></div></div><div class="notice">الإعلانات الاختيارية ومكافآتها ستحتاج إلى ربط Google AdMob في نسخة Android. لا يتم تشغيل إعلان حقيقي في هذه النسخة التجريبية.</div>`;

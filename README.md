@@ -1,4 +1,4 @@
-# مملكة الألوان — COLOR KINGDOM v18
+# مملكة الألوان — COLOR KINGDOM v19
 
 نسخة مطوّرة من لعبة المطابقة الأصلية، مع الحفاظ على محرك اللوحة واللمس والسحب.
 
@@ -34,3 +34,17 @@
 - Neighbor tile moves in the opposite direction for a live swap preview.
 - A valid swipe commits on release; short/invalid swipes return smoothly.
 - Swap easing and drag feedback refined for a classic match-3 feel.
+
+
+## V19 – Competition & Kingdom Update
+- Added a local trophy/league progression system that awards points and XP for completed levels.
+- Added a magical companion panel with locally saved levels and XP-based upgrades.
+- Added a crystal-gate event that grants a local in-game reward after five completed levels.
+- Expanded the main navigation to include creatures and events.
+- Kept the existing match-3 board, boosters, drag/swipe behavior, levels, and local progress.
+- The tournament panel now shows the player's locally accumulated league points and tier.
+
+## V19 limitations
+- League points, companion progression, and event progress are stored locally in the browser.
+- No real global leaderboard, multiplayer matchmaking, accounts, server validation, or anti-cheat backend is included.
+- No real-time PvP or cash prizes are implemented.
