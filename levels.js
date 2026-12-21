@@ -1,6 +1,7 @@
 const LEVELS = [
   {
     id: 1,
+    world: "القرية الملونة",
     rows: 8,
     cols: 7,
     moves: 25,
@@ -18,6 +19,7 @@ const LEVELS = [
   },
   {
     id: 2,
+    world: "غابة الأسرار",
     rows: 8,
     cols: 7,
     moves: 22,

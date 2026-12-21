@@ -33,9 +33,7 @@ class Board {
         const d = this.grid[r + 1][c];
         const e = this.grid[r + 1][c + 1];
         if (this.isMatchable(a) && this.isMatchable(b) && this.isMatchable(d) && this.isMatchable(e)) {
-          if (a.color === b.color && a.color === d.color && a.color === e.color) {
-            return true;
-          }
+          if (a.color === b.color && a.color === d.color && a.color === e.color) return true;
         }
       }
     }
@@ -96,6 +94,19 @@ class Board {
     }
   }
 
+  shuffleColors() {
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        const cell = this.grid[r][c];
+        if (this.isMatchable(cell)) {
+          cell.color = Math.floor(Math.random() * 4);
+          cell.dropped = true;
+        }
+      }
+    }
+    this.sanitizeBoard(true);
+  }
+
   findMatch3Runs() {
     const runs = [];
     for (let r = 0; r < this.rows; r++) {
@@ -131,7 +142,6 @@ class Board {
     return runs;
   }
 
-  // كشف التجمعات المتصلة من نفس اللون (مثل 5 مربعات -> برميل، 6 مربعات أو أكثر -> سهم)
   findConnectedClusters(minSize = 5) {
     const visited = new Set();
     const clusters = [];
@@ -163,12 +173,9 @@ class Board {
           });
         }
 
-        if (cells.length >= minSize) {
-          clusters.push({ color, cells });
-        }
+        if (cells.length >= minSize) clusters.push({ color, cells });
       }
     }
-
     return clusters;
   }
 
