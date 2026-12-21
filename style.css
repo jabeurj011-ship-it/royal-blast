@@ -80,20 +80,31 @@ body {
   cursor: pointer;
   touch-action: none;
   box-shadow: inset 0 -3px 0 rgba(0,0,0,.22), inset 0 2px 0 rgba(255,255,255,.22);
-  transition: transform .18s cubic-bezier(.22,1,.36,1), opacity .16s ease, box-shadow .12s ease;
+  transition: transform .2s cubic-bezier(.22,1,.36,1), opacity .18s ease, box-shadow .12s ease;
   will-change: transform;
 }
-.cell.no-anim {
-  transition: none !important;
-}
 .cell.dragging {
-  z-index: 30 !important;
+  z-index: 40 !important;
   transition: none !important;
-  box-shadow: 0 10px 22px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.35);
+  outline: 3px solid #ffffff;
+  box-shadow: 0 12px 24px rgba(0,0,0,.5), inset 0 2px 0 rgba(255,255,255,.4);
 }
 .cell.drag-neighbor {
-  z-index: 20 !important;
+  z-index: 30 !important;
   transition: none !important;
+  outline: 2px dashed rgba(255,255,255,.85);
+}
+.cell.swap-move {
+  z-index: 35 !important;
+  transition: transform .2s cubic-bezier(.22,1,.36,1) !important;
+  box-shadow: 0 10px 20px rgba(0,0,0,.4);
+}
+.cell.drop-in {
+  animation: dropIn .22s cubic-bezier(.22,1,.36,1);
+}
+@keyframes dropIn {
+  0% { transform: translateY(-28px) scale(.94); opacity: .7; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
 }
 .cell.selected {
   outline: 3px solid #ffffff;
@@ -101,15 +112,17 @@ body {
   z-index: 5;
 }
 .cell.invalid-shake {
-  animation: shake .24s ease;
+  animation: shake .28s ease;
 }
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
-  25% { transform: translateX(-5px); }
-  75% { transform: translateX(5px); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(6px); }
 }
 .cell.pop-clear {
-  transform: scale(0.2);
+  transform: scale(0.15);
   opacity: 0;
 }
 .cell.empty { background: transparent; box-shadow: none; pointer-events: none; }

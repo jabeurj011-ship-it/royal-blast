@@ -100,7 +100,7 @@ class Board {
           hit.add(key);
           cell.hp -= 1;
           if (cell.hp <= 0) {
-            this.grid[nr][nc] = { kind: 'piece', color: Math.floor(Math.random() * 4), grass: false };
+            this.grid[nr][nc] = { kind: 'piece', color: Math.floor(Math.random() * 4), grass: false, dropped: true };
             targetsCollected.safe = (targetsCollected.safe || 0) + 1;
           }
         }
@@ -120,6 +120,7 @@ class Board {
         }
         if (cell.kind !== 'cleared') {
           if (writeRow !== r) {
+            cell.dropped = true;
             this.grid[writeRow][c] = cell;
             this.grid[r][c] = { kind: 'cleared' };
           }
@@ -129,7 +130,7 @@ class Board {
       for (let r = writeRow; r >= 0; r--) {
         const cell = this.grid[r][c];
         if (!cell || cell.kind === 'cleared') {
-          this.grid[r][c] = { kind: 'piece', color: Math.floor(Math.random() * 4), grass: false };
+          this.grid[r][c] = { kind: 'piece', color: Math.floor(Math.random() * 4), grass: false, dropped: true };
         }
       }
     }
