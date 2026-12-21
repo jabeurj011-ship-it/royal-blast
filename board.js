@@ -10,6 +10,28 @@ class Board {
         return { kind: 'piece', color: cell, grass: false };
       })
     );
+    this.resolveInitialMatches();
+  }
+
+  resolveInitialMatches() {
+    let guard = 0;
+    while (guard++ < 20) {
+      const runs = this.findMatch3Runs();
+      if (runs.length === 0) break;
+      runs.forEach(run => {
+        const [r, c] = run.cells[Math.floor(run.cells.length / 2)];
+        const cell = this.grid[r][c];
+        if (cell && cell.kind === 'piece') {
+          const forbidden = new Set([run.color]);
+          if (c > 0 && this.grid[r][c - 1]?.kind === 'piece') forbidden.add(this.grid[r][c - 1].color);
+          if (c + 1 < this.cols && this.grid[r][c + 1]?.kind === 'piece') forbidden.add(this.grid[r][c + 1].color);
+          if (r > 0 && this.grid[r - 1][c]?.kind === 'piece') forbidden.add(this.grid[r - 1][c].color);
+          if (r + 1 < this.rows && this.grid[r + 1][c]?.kind === 'piece') forbidden.add(this.grid[r + 1][c].color);
+          const choices = [0, 1, 2, 3].filter(col => !forbidden.has(col));
+          cell.color = choices.length ? choices[0] : (cell.color + 1) % 4;
+        }
+      });
+    }
   }
 
   inBounds(r, c) {
