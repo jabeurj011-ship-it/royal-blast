@@ -9,6 +9,7 @@ class Board {
         return { kind: 'piece', color: cell, grass: false };
       })
     );
+    // فقط عند إنشاء اللوحة نمنع التطابقات الأولية
     this.sanitizeBoard(true);
   }
 
@@ -33,7 +34,9 @@ class Board {
         const d = this.grid[r + 1][c];
         const e = this.grid[r + 1][c + 1];
         if (this.isMatchable(a) && this.isMatchable(b) && this.isMatchable(d) && this.isMatchable(e)) {
-          if (a.color === b.color && a.color === d.color && a.color === e.color) return true;
+          if (a.color === b.color && a.color === d.color && a.color === e.color) {
+            return true;
+          }
         }
       }
     }
@@ -78,7 +81,7 @@ class Board {
   }
 
   sanitizeBoard(markDropped = false) {
-    for (let pass = 0; pass < 6; pass++) {
+    for (let pass = 0; pass < 8; pass++) {
       if (!this.hasForbiddenClusters()) break;
       for (let r = 0; r < this.rows; r++) {
         for (let c = 0; c < this.cols; c++) {
@@ -92,19 +95,6 @@ class Board {
         }
       }
     }
-  }
-
-  shuffleColors() {
-    for (let r = 0; r < this.rows; r++) {
-      for (let c = 0; c < this.cols; c++) {
-        const cell = this.grid[r][c];
-        if (this.isMatchable(cell)) {
-          cell.color = Math.floor(Math.random() * 4);
-          cell.dropped = true;
-        }
-      }
-    }
-    this.sanitizeBoard(true);
   }
 
   findMatch3Runs() {
@@ -142,6 +132,7 @@ class Board {
     return runs;
   }
 
+  // تجمعات متصلة 4 اتجاهات (5+ برميل، 6+ سهم)
   findConnectedClusters(minSize = 5) {
     const visited = new Set();
     const clusters = [];
@@ -173,9 +164,12 @@ class Board {
           });
         }
 
-        if (cells.length >= minSize) clusters.push({ color, cells });
+        if (cells.length >= minSize) {
+          clusters.push({ color, cells });
+        }
       }
     }
+
     return clusters;
   }
 
@@ -198,6 +192,7 @@ class Board {
           writeRow--;
         }
       }
+      // ملء الفراغات من الأعلى بقطع جديدة (بدون sanitize كامل للسماح بالسلاسل)
       for (let r = writeRow; r >= 0; r--) {
         const cell = this.grid[r][c];
         if (!cell || cell.kind === 'cleared') {
@@ -210,6 +205,6 @@ class Board {
         }
       }
     }
-    this.sanitizeBoard(true);
+    // لا نستدعي sanitizeBoard هنا حتى تعمل السلاسل (cascades)
   }
 }

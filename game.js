@@ -1,153 +1,96 @@
-const TARGET_LABELS = { grass: 'عشب', boss: 'ضرر الزعيم' };
-
-// أيقونات SVG ثلاثية الأبعاد للبرميل والسهم والجوهرة الملونة
-const SVG_ICONS = {
-  barrel: `
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <linearGradient id="bgBody" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#9a3412"/>
-          <stop offset="32%" stop-color="#f97316"/>
-          <stop offset="65%" stop-color="#ea580c"/>
-          <stop offset="100%" stop-color="#7c2d12"/>
-        </linearGradient>
-        <linearGradient id="bgRing" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#4b5563"/>
-          <stop offset="40%" stop-color="#f3f4f6"/>
-          <stop offset="100%" stop-color="#374151"/>
-        </linearGradient>
-        <radialGradient id="bgSpark" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#fff"/>
-          <stop offset="45%" stop-color="#fde047"/>
-          <stop offset="100%" stop-color="#ef4444" stop-opacity="0"/>
-        </radialGradient>
-      </defs>
-      <path d="M32 14 C36 6, 44 6, 46 12" fill="none" stroke="#a16207" stroke-width="3.5" stroke-linecap="round"/>
-      <circle cx="46" cy="11" r="8" fill="url(#bgSpark)"/>
-      <rect x="14" y="14" width="36" height="40" rx="11" fill="url(#bgBody)" stroke="#fde68a" stroke-width="2"/>
-      <rect x="13" y="21" width="38" height="5" rx="2.5" fill="url(#bgRing)"/>
-      <rect x="13" y="42" width="38" height="5" rx="2.5" fill="url(#bgRing)"/>
-      <text x="32" y="38.5" text-anchor="middle" font-size="13" font-weight="900" fill="#fef08a" stroke="#7c2d12" stroke-width="1">TNT</text>
-    </svg>
-  `,
-  rocket_h: `
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <linearGradient id="rhGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="#e0f2fe"/>
-          <stop offset="45%" stop-color="#38bdf8"/>
-          <stop offset="100%" stop-color="#1d4ed8"/>
-        </linearGradient>
-        <linearGradient id="rhTip" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#fef08a"/>
-          <stop offset="100%" stop-color="#f59e0b"/>
-        </linearGradient>
-      </defs>
-      <polygon points="8,32 22,19 22,45" fill="url(#rhTip)" stroke="#fff" stroke-width="1.5"/>
-      <polygon points="56,32 42,19 42,45" fill="url(#rhTip)" stroke="#fff" stroke-width="1.5"/>
-      <rect x="20" y="23" width="24" height="18" rx="9" fill="url(#rhGrad)" stroke="#fff" stroke-width="2"/>
-      <circle cx="32" cy="32" r="4" fill="#fde047"/>
-    </svg>
-  `,
-  rocket_v: `
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <linearGradient id="rvGrad" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0%" stop-color="#e0f2fe"/>
-          <stop offset="45%" stop-color="#38bdf8"/>
-          <stop offset="100%" stop-color="#1d4ed8"/>
-        </linearGradient>
-        <linearGradient id="rvTip" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#fef08a"/>
-          <stop offset="100%" stop-color="#f59e0b"/>
-        </linearGradient>
-      </defs>
-      <polygon points="32,8 19,22 45,22" fill="url(#rvTip)" stroke="#fff" stroke-width="1.5"/>
-      <polygon points="32,56 19,42 45,42" fill="url(#rvTip)" stroke="#fff" stroke-width="1.5"/>
-      <rect x="23" y="20" width="18" height="24" rx="9" fill="url(#rvGrad)" stroke="#fff" stroke-width="2"/>
-      <circle cx="32" cy="32" r="4" fill="#fde047"/>
-    </svg>
-  `,
-  disco: `
-    <svg viewBox="0 0 64 64" aria-hidden="true">
-      <defs>
-        <radialGradient id="dsCore" cx="35%" cy="30%" r="70%">
-          <stop offset="0%" stop-color="#fff"/>
-          <stop offset="30%" stop-color="#fde047"/>
-          <stop offset="65%" stop-color="#ec4899"/>
-          <stop offset="100%" stop-color="#4c1d95"/>
-        </radialGradient>
-      </defs>
-      <circle cx="32" cy="32" r="22" fill="url(#dsCore)" stroke="#fde68a" stroke-width="2.5"/>
-      <polygon points="32,12 37,27 52,32 37,37 32,52 27,37 12,32 27,27" fill="rgba(255,255,255,.7)"/>
-    </svg>
-  `
-};
+const TARGET_LABELS = { grass: 'عشب' };
 
 class Game {
   constructor() {
     this.levelIndex = this.loadProgress();
-    this.maxUnlocked = Math.max(1, Number(localStorage.getItem('color_kingdom_unlocked') || '1'));
-    this.coins = Math.max(0, Number(localStorage.getItem('color_kingdom_coins') || '250'));
-    this.dailyClaimed = localStorage.getItem('color_kingdom_daily') || '';
-    this.bossDamage = 0;
-    this.tools = { hammer: 3, bomb: 2 };
+    this.tools = this.loadTools();
     this.activeTool = null;
     this.selected = null;
     this.dragState = null;
     this.busy = false;
     this.score = 0;
-    this.bestScore = parseInt(localStorage.getItem('color_kingdom_best') || '0', 10) || 0;
-    this.trophyPoints = Math.max(0, Number(localStorage.getItem('color_kingdom_trophies') || '0'));
-    this.xp = Math.max(0, Number(localStorage.getItem('color_kingdom_xp') || '0'));
-    this.petLevel = Math.max(1, Number(localStorage.getItem('color_kingdom_pet_level') || '1'));
-    this.eventProgress = Math.max(0, Number(localStorage.getItem('color_kingdom_event') || '0'));
+    this.combo = 0;
+    this.started = false;
+
     this.bindUI();
     this.bindBoardInput();
-    this.startLevel(this.levelIndex);
+    this.bindOverlayButtons();
+
+    // نبدأ من شاشة البداية
+    document.getElementById('start-screen').classList.remove('hidden');
   }
 
   loadProgress() {
-    const saved = parseInt(localStorage.getItem('color_kingdom_level') || '0', 10);
+    const saved = parseInt(localStorage.getItem('royal_blast_level') || '0', 10);
     return isNaN(saved) || saved < 0 || saved >= LEVELS.length ? 0 : saved;
   }
 
   saveProgress(idx) {
-    localStorage.setItem('color_kingdom_level', String(idx));
+    localStorage.setItem('royal_blast_level', String(idx));
   }
 
-  startLevel(idx, previewMode = false) {
-    this.previewMode = !!previewMode;
-    this.levelIndex = Math.max(0, Math.min(LEVELS.length - 1, idx));
+  loadTools() {
+    try {
+      const raw = localStorage.getItem('royal_blast_tools');
+      if (raw) {
+        const t = JSON.parse(raw);
+        return {
+          hammer: Math.max(0, t.hammer ?? 3),
+          bomb: Math.max(0, t.bomb ?? 2)
+        };
+      }
+    } catch (_) {}
+    return { hammer: 3, bomb: 2 };
+  }
+
+  saveTools() {
+    localStorage.setItem('royal_blast_tools', JSON.stringify(this.tools));
+  }
+
+  startLevel(idx) {
+    this.levelIndex = idx % LEVELS.length;
     this.level = LEVELS[this.levelIndex];
-    this.bossDamage = 0;
     this.board = new Board(this.level);
     this.moves = this.level.moves;
-    this.score = 0;
     this.collected = {};
+    this.score = 0;
+    this.combo = 0;
     this.activeTool = null;
     this.selected = null;
     this.dragState = null;
     this.busy = false;
-    document.getElementById('modal').classList.add('hidden');
-    this.updateWallet();
+    this.hideEndScreen();
     this.render();
   }
 
+  bindOverlayButtons() {
+    document.getElementById('btn-start').addEventListener('click', () => {
+      document.getElementById('start-screen').classList.add('hidden');
+      this.started = true;
+      this.startLevel(this.levelIndex);
+    });
+
+    document.getElementById('btn-next').addEventListener('click', () => {
+      const next = (this.levelIndex + 1) % LEVELS.length;
+      this.saveProgress(next);
+      // مكافأة أدوات خفيفة عند الفوز
+      this.tools.hammer = Math.min(5, this.tools.hammer + 1);
+      this.tools.bomb = Math.min(4, this.tools.bomb + (Math.random() < 0.5 ? 1 : 0));
+      this.saveTools();
+      this.startLevel(next);
+    });
+
+    document.getElementById('btn-retry').addEventListener('click', () => {
+      this.startLevel(this.levelIndex);
+    });
+  }
+
   bindUI() {
-    document.querySelectorAll('[data-panel]').forEach(btn => btn.addEventListener('click', () => this.openPanel(btn.dataset.panel)));
-    document.getElementById('panel-close').addEventListener('click', () => this.closePanel());
-    document.getElementById('panel-modal').addEventListener('click', e => { if (e.target.id === 'panel-modal') this.closePanel(); });
     document.querySelectorAll('.tool[data-tool]').forEach(btn => {
       btn.addEventListener('click', () => {
-        if (this.busy) return;
+        if (this.busy || !this.started) return;
         const tool = btn.dataset.tool;
         if (tool === 'reset') return this.startLevel(this.levelIndex);
-        if (tool === 'shuffle') {
-          this.board.shuffleColors();
-          this.render();
-          return;
-        }
         if (this.tools[tool] > 0) {
           this.selected = null;
           this.activeTool = this.activeTool === tool ? null : tool;
@@ -162,67 +105,18 @@ class Game {
     return document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
   }
 
-  getStepPx(axis = 'x', r = null, c = null) {
-    // Measure the real center-to-center grid pitch. Cell width alone is not
-    // reliable on portrait screens because row and column gaps can differ.
-    const boardEl = document.getElementById('board');
-    if (r !== null && c !== null) {
-      const current = this.getCellEl(r, c);
-      const next = axis === 'x' ? this.getCellEl(r, c + 1) : this.getCellEl(r + 1, c);
-      if (current && next) {
-        const a = current.getBoundingClientRect();
-        const b = next.getBoundingClientRect();
-        return axis === 'x'
-          ? Math.abs((b.left + b.width / 2) - (a.left + a.width / 2))
-          : Math.abs((b.top + b.height / 2) - (a.top + a.height / 2));
-      }
-    }
-    if (boardEl) {
-      const rect = boardEl.getBoundingClientRect();
-      return axis === 'x' ? rect.width / this.board.cols : rect.height / this.board.rows;
-    }
-    return 48;
-  }
-
-  spawnBoosterFX(r, c, type) {
-    const fx = document.getElementById('fx-layer');
-    const el = this.getCellEl(r, c);
-    if (!fx || !el) return;
-    const fxRect = fx.getBoundingClientRect();
-    const elRect = el.getBoundingClientRect();
-    const cx = elRect.left - fxRect.left + elRect.width / 2;
-    const cy = elRect.top - fxRect.top + elRect.height / 2;
-
-    if (type === 'rocket_h') {
-      const b = document.createElement('div');
-      b.className = 'fx-beam-h';
-      b.style.top = `${cy}px`;
-      fx.appendChild(b);
-      setTimeout(() => b.remove(), 350);
-    } else if (type === 'rocket_v') {
-      const b = document.createElement('div');
-      b.className = 'fx-beam-v';
-      b.style.left = `${cx}px`;
-      fx.appendChild(b);
-      setTimeout(() => b.remove(), 350);
-    } else if (type === 'barrel' || type === 'tnt') {
-      const d = elRect.width * 3.2;
-      const blast = document.createElement('div');
-      blast.className = 'fx-blast';
-      blast.style.width = `${d}px`;
-      blast.style.height = `${d}px`;
-      blast.style.left = `${cx}px`;
-      blast.style.top = `${cy}px`;
-      fx.appendChild(blast);
-      setTimeout(() => blast.remove(), 400);
-    }
+  getStepPx() {
+    const sample = document.querySelector('.cell:not(.empty)');
+    if (!sample) return 48;
+    const rect = sample.getBoundingClientRect();
+    return rect.width + 5;
   }
 
   bindBoardInput() {
     const boardEl = document.getElementById('board');
 
     const startDrag = (clientX, clientY, pointerId = null) => {
-      if (this.busy || this.moves <= 0) return;
+      if (this.busy || this.moves <= 0 || !this.started) return;
 
       const boardRect = boardEl.getBoundingClientRect();
       const relX = clientX - boardRect.left;
@@ -240,6 +134,7 @@ class Game {
 
       if (this.activeTool === 'hammer') {
         this.tools.hammer--;
+        this.saveTools();
         this.activeTool = null;
         this.updateToolButtons();
         this.resolveMove([[r, c]], false);
@@ -248,26 +143,25 @@ class Game {
 
       if (this.activeTool === 'bomb') {
         this.tools.bomb--;
+        this.saveTools();
         this.activeTool = null;
         this.updateToolButtons();
-        this.spawnBoosterFX(r, c, 'barrel');
         const cleared = new Set();
         Boosters.trigger(this.board, r, c, 'barrel', cleared);
         this.resolveMove([...cleared].map(k => k.split(',').map(Number)), false);
         return;
       }
 
-      const stepX = this.getStepPx('x', r, c);
-      const stepY = this.getStepPx('y', r, c);
+      const step = this.getStepPx();
       const sourceEl = this.getCellEl(r, c);
       if (sourceEl) {
         sourceEl.classList.add('dragging');
-        sourceEl.style.transform = 'translate3d(0px, 0px, 0)';
+        sourceEl.style.transform = 'translate3d(0px, 0px, 0) scale(1.12)';
       }
 
       this.dragState = {
         pointerId, r, c, startX: clientX, startY: clientY,
-        stepX, stepY, axis: null, target: null, sourceEl, targetEl: null, committed: false
+        step, axis: null, target: null, sourceEl, targetEl: null, committed: false
       };
     };
 
@@ -282,30 +176,29 @@ class Game {
 
       let offset = 0;
       let nr = st.r, nc = st.c;
-      st.target = null;
       if (st.axis === 'x') {
         const sign = dx >= 0 ? 1 : -1;
         nc = st.c + sign;
         if (!this.board.inBounds(nr, nc) || this.board.grid[nr][nc].kind === 'empty') {
-          offset = Math.max(-st.stepX * 0.22, Math.min(st.stepX * 0.22, dx));
+          offset = Math.max(-st.step * 0.28, Math.min(st.step * 0.28, dx));
         } else {
-          offset = Math.max(-st.stepX, Math.min(st.stepX, dx));
+          offset = Math.max(-st.step, Math.min(st.step, dx));
           st.target = { r: nr, c: nc };
         }
       } else if (st.axis === 'y') {
         const sign = dy >= 0 ? 1 : -1;
         nr = st.r + sign;
         if (!this.board.inBounds(nr, nc) || this.board.grid[nr][nc].kind === 'empty') {
-          offset = Math.max(-st.stepY * 0.22, Math.min(st.stepY * 0.22, dy));
+          offset = Math.max(-st.step * 0.28, Math.min(st.step * 0.28, dy));
         } else {
-          offset = Math.max(-st.stepY, Math.min(st.stepY, dy));
+          offset = Math.max(-st.step, Math.min(st.step, dy));
           st.target = { r: nr, c: nc };
         }
       }
 
       if (st.sourceEl) {
-        if (st.axis === 'x') st.sourceEl.style.transform = `translate3d(${offset}px, 0, 0)`;
-        if (st.axis === 'y') st.sourceEl.style.transform = `translate3d(0, ${offset}px, 0)`;
+        if (st.axis === 'x') st.sourceEl.style.transform = `translate3d(${offset}px, 0, 0) scale(1.12)`;
+        if (st.axis === 'y') st.sourceEl.style.transform = `translate3d(0, ${offset}px, 0) scale(1.12)`;
       }
 
       const nextTargetEl = st.target ? this.getCellEl(st.target.r, st.target.c) : null;
@@ -322,8 +215,14 @@ class Game {
         st.targetEl = nextTargetEl;
       }
 
-      // Keep the tile attached to the finger while dragging. The swap is
-      // committed on pointer release, matching the familiar match-3 gesture.
+      if (st.target && Math.abs(offset) >= st.step * 0.5) {
+        st.committed = true;
+        const { r: r1, c: c1, target } = st;
+        this.clearDragVisuals();
+        this.dragState = null;
+        this.selected = null;
+        this.animateSwapAndCommit(r1, c1, target.r, target.c);
+      }
     };
 
     const endDrag = (clientX, clientY, pointerId = null) => {
@@ -339,14 +238,10 @@ class Game {
       this.dragState = null;
 
       if (st.committed) return;
-      if (movedDist < 10) {
-        this.onCellTap(r1, c1);
-      } else if (target && movedDist >= Math.min(st.stepX, st.stepY) * 0.22) {
+      if (movedDist < 10) this.onCellTap(r1, c1);
+      else if (target) {
         this.selected = null;
         this.animateSwapAndCommit(r1, c1, target.r, target.c);
-      } else {
-        // A short/invalid swipe springs back smoothly.
-        this.render();
       }
     };
 
@@ -375,21 +270,16 @@ class Game {
 
     const el1 = this.getCellEl(r1, c1);
     const el2 = this.getCellEl(r2, c2);
-    const rect1 = el1?.getBoundingClientRect();
-    const rect2 = el2?.getBoundingClientRect();
-    const dx = rect1 && rect2
-      ? (rect2.left + rect2.width / 2) - (rect1.left + rect1.width / 2)
-      : (c2 - c1) * this.getStepPx('x', r1, c1);
-    const dy = rect1 && rect2
-      ? (rect2.top + rect2.height / 2) - (rect1.top + rect1.height / 2)
-      : (r2 - r1) * this.getStepPx('y', r1, c1);
+    const step = this.getStepPx();
+    const dx = (c2 - c1) * step;
+    const dy = (r2 - r1) * step;
 
     if (el1 && el2) {
       el1.classList.add('swap-move');
       el2.classList.add('swap-move');
       requestAnimationFrame(() => {
-        el1.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
-        el2.style.transform = `translate3d(${-dx}px, ${-dy}px, 0)`;
+        el1.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.06)`;
+        el2.style.transform = `translate3d(${-dx}px, ${-dy}px, 0) scale(1.06)`;
       });
       setTimeout(() => this.trySwap(r1, c1, r2, c2), 210);
     } else {
@@ -412,12 +302,6 @@ class Game {
     }
   }
 
-  updateWallet() {
-    const el = document.getElementById('coin-count');
-    if (el) el.textContent = this.coins.toLocaleString('en-US');
-    localStorage.setItem('color_kingdom_coins', String(this.coins));
-  }
-
   updateToolButtons() {
     document.querySelectorAll('.tool[data-tool]').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.tool === this.activeTool);
@@ -429,7 +313,6 @@ class Game {
   onCellTap(r, c) {
     const cell = this.board.grid[r][c];
     if (cell && cell.kind === 'piece' && cell.booster && !this.selected) {
-      this.spawnBoosterFX(r, c, cell.booster);
       const cleared = new Set();
       Boosters.trigger(this.board, r, c, cell.booster, cleared);
       this.resolveMove([...cleared].map(k => k.split(',').map(Number)), true);
@@ -469,33 +352,23 @@ class Game {
     const runs = this.board.findMatch3Runs();
     const clusters = this.board.findConnectedClusters(5);
     if (runs.length > 0 || clusters.length > 0) {
-      // Commit the visual swap before clearing so the matched pieces are
-      // displayed in their actual destination cells, as in classic match-3 games.
-      this.render();
       this.moves--;
+      this.combo = 0;
       this.pulseAvatar();
       this.processMatches(runs, clusters, { r: r2, c: c2 });
       return;
     }
 
-    // Invalid swaps bounce back instead of snapping abruptly.
+    // إرجاع التبديل إذا لم يكن هناك تطابق
     this.swapCells(r1, c1, r2, c2);
-    const el1 = this.getCellEl(r1, c1);
-    const el2 = this.getCellEl(r2, c2);
-    [el1, el2].forEach(el => {
-      if (!el) return;
-      el.style.transition = 'transform 170ms cubic-bezier(.2,.85,.25,1.25)';
-      el.style.transform = 'translate3d(0,0,0) scale(1)';
-    });
-    setTimeout(() => {
-      this.render();
-      this.shakeCells([[r1, c1], [r2, c2]]);
-      this.busy = false;
-    }, 180);
+    this.render();
+    this.shakeCells([[r1, c1], [r2, c2]]);
+    this.busy = false;
   }
 
   processMatches(runs, clusters, pivot) {
     this.busy = true;
+    this.combo++;
     const cleared = new Set();
     const spawns = [];
     const usedAnchors = new Set();
@@ -519,24 +392,41 @@ class Game {
       }
     });
 
+    // نقاط: أساس + مكافأة كومبو
+    const basePoints = cleared.size * 10;
+    const comboBonus = Math.max(0, (this.combo - 1) * 15);
+    this.score += basePoints + comboBonus;
+    if (this.combo >= 2) this.showComboToast(this.combo);
+
     const coords = [...cleared].map(k => k.split(',').map(Number));
     this.animateClear(coords);
 
     setTimeout(() => {
-      const fallDuration = this.applyClearAndGravity(coords, spawns);
-      // Wait until every falling piece has landed before checking cascades.
-      setTimeout(() => {
-        const nextRuns = this.board.findMatch3Runs();
-        const nextClusters = this.board.findConnectedClusters(5);
-        if (nextRuns.length > 0 || nextClusters.length > 0) {
-          const fallbackPivot = (nextClusters[0] && nextClusters[0].cells[0]) || (nextRuns[0] && nextRuns[0].cells[0]) || pivot;
-          this.processMatches(nextRuns, nextClusters, fallbackPivot);
-        } else {
-          this.busy = false;
-          this.checkEnd();
-        }
-      }, fallDuration + 35);
-    }, 180);
+      this.applyClearAndGravity(coords, spawns);
+      const nextRuns = this.board.findMatch3Runs();
+      const nextClusters = this.board.findConnectedClusters(5);
+      if (nextRuns.length > 0 || nextClusters.length > 0) {
+        const fallbackPivot = (nextClusters[0] && nextClusters[0].cells[0]) ||
+                              (nextRuns[0] && nextRuns[0].cells[0]) || pivot;
+        this.processMatches(nextRuns, nextClusters, fallbackPivot);
+      } else {
+        this.combo = 0;
+        this.busy = false;
+        this.render();
+        this.checkEnd();
+      }
+    }, 200);
+  }
+
+  showComboToast(combo) {
+    const el = document.getElementById('combo-toast');
+    el.textContent = combo >= 4 ? `🔥 سلسلة ×${combo}!` : `سلسلة ×${combo}`;
+    el.classList.remove('hidden');
+    // إعادة التشغيل للأنيميشن
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+    setTimeout(() => el.classList.add('hidden'), 700);
   }
 
   shakeCells(coords) {
@@ -570,91 +460,29 @@ class Game {
 
   resolveMove(cells, spendMove) {
     this.busy = true;
+    this.combo = 0;
+    // نقاط للأدوات
+    this.score += cells.length * 8;
     this.animateClear(cells);
     setTimeout(() => {
-      const fallDuration = this.applyClearAndGravity(cells, []);
+      this.applyClearAndGravity(cells, []);
       if (spendMove) this.moves--;
-      setTimeout(() => {
+      // دعم السلاسل بعد استخدام الأدوات
+      const nextRuns = this.board.findMatch3Runs();
+      const nextClusters = this.board.findConnectedClusters(5);
+      if (nextRuns.length > 0 || nextClusters.length > 0) {
+        const pivot = (nextClusters[0] && nextClusters[0].cells[0]) ||
+                      (nextRuns[0] && nextRuns[0].cells[0]) || { r: 0, c: 0 };
+        this.processMatches(nextRuns, nextClusters, pivot);
+      } else {
         this.busy = false;
+        this.render();
         this.checkEnd();
-      }, fallDuration + 35);
-    }, 150);
-  }
-
-  capturePiecePositions() {
-    const positions = new Map();
-    const boardRect = document.getElementById('board').getBoundingClientRect();
-    for (let r = 0; r < this.board.rows; r++) {
-      for (let c = 0; c < this.board.cols; c++) {
-        const piece = this.board.grid[r][c];
-        if (!piece || piece.kind !== 'piece') continue;
-        const el = this.getCellEl(r, c);
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        positions.set(piece, { x: rect.left - boardRect.left, y: rect.top - boardRect.top });
       }
-    }
-    return positions;
-  }
-
-  animateBoardFall(previousPositions) {
-    const boardEl = document.getElementById('board');
-    const boardRect = boardEl.getBoundingClientRect();
-    const sample = boardEl.querySelector('.cell:not(.empty)');
-    const step = sample ? sample.getBoundingClientRect().height + 5 : 48;
-    let maxDuration = 180;
-
-    for (let r = 0; r < this.board.rows; r++) {
-      for (let c = 0; c < this.board.cols; c++) {
-        const piece = this.board.grid[r][c];
-        if (!piece || piece.kind !== 'piece') continue;
-        const el = this.getCellEl(r, c);
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        const now = { x: rect.left - boardRect.left, y: rect.top - boardRect.top };
-        const before = previousPositions.get(piece);
-        let dx = 0, dy = 0;
-        if (before) {
-          dx = before.x - now.x;
-          dy = before.y - now.y;
-        } else if (piece.dropped || el.classList.contains('drop-in')) {
-          // Fresh pieces enter from above the board, not by popping into place.
-          dy = -(r + 1) * step;
-        }
-        if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
-
-        const distance = Math.max(Math.abs(dx), Math.abs(dy));
-        const duration = Math.max(170, Math.min(430, 145 + distance * 0.72));
-        maxDuration = Math.max(maxDuration, duration);
-        el.classList.remove('drop-in');
-        el.style.transition = 'none';
-        el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(.96)`;
-        el.style.zIndex = '20';
-        // Commit the starting transform before animating to the landing cell.
-        void el.offsetWidth;
-        requestAnimationFrame(() => {
-          el.style.transition = `transform ${duration}ms cubic-bezier(.18,.78,.25,1)`;
-          el.style.transform = 'translate3d(0,0,0) scale(1)';
-        });
-        setTimeout(() => {
-          el.style.transition = '';
-          el.style.transform = '';
-          el.style.zIndex = '';
-        }, duration + 30);
-      }
-    }
-    return maxDuration;
+    }, 160);
   }
 
   applyClearAndGravity(cells, spawns) {
-    const previousPositions = this.capturePiecePositions();
-    const clearedPieces = cells.filter(([r, c]) => this.board.grid[r][c] && this.board.grid[r][c].kind === 'piece').length;
-    this.score += clearedPieces * 25;
-    if (this.score > this.bestScore) {
-      this.bestScore = this.score;
-      localStorage.setItem('color_kingdom_best', String(this.bestScore));
-    }
-
     cells.forEach(([r, c]) => {
       const cell = this.board.grid[r][c];
       if (!cell) return;
@@ -666,8 +494,6 @@ class Game {
         this.board.grid[r][c] = { kind: 'cleared' };
       }
     });
-
-    if (this.level.isBoss) this.bossDamage = Math.min(this.level.targets.boss, this.bossDamage + clearedPieces);
 
     spawns.forEach(sp => {
       if (this.board.inBounds(sp.r, sp.c)) {
@@ -683,148 +509,51 @@ class Game {
 
     this.board.applyGravity();
     this.render();
-    return this.animateBoardFall(previousPositions);
-  }
-
-  showModal(win) {
-    const modal = document.getElementById('modal');
-    const icon = document.getElementById('modal-icon');
-    const title = document.getElementById('modal-title');
-    const stars = document.getElementById('modal-stars');
-    const sub = document.getElementById('modal-subtitle');
-    const reward = document.getElementById('modal-reward');
-    const btn = document.getElementById('modal-action');
-    if (win && this.previewMode) {
-      const next = Math.min(this.levelIndex + 1, LEVELS.length - 1);
-      icon.textContent = this.level.isBoss ? '🐉' : '🔎';
-      title.textContent = 'اكتملت معاينة المرحلة';
-      stars.textContent = '✨ معاينة';
-      sub.textContent = `المرحلة ${this.level.id} — ${this.level.world}`;
-      reward.textContent = 'وضع المعاينة — لا تُحتسب مكافآت أو نقاط';
-      btn.textContent = this.levelIndex >= LEVELS.length - 1 ? 'العودة إلى المراحل' : 'معاينة المرحلة التالية';
-      btn.onclick = () => {
-        if (this.levelIndex >= LEVELS.length - 1) this.openPanel('levels');
-        else this.startLevel(next, true);
-      };
-    } else if (win) {
-      const next = Math.min(this.levelIndex + 1, LEVELS.length - 1);
-      this.maxUnlocked = Math.max(this.maxUnlocked, Math.min(LEVELS.length, this.levelIndex + 2));
-      localStorage.setItem('color_kingdom_unlocked', String(this.maxUnlocked));
-      this.saveProgress(next);
-      const earned = 120 + Math.max(0, this.moves) * 12 + Math.floor(this.score / 250);
-      const starsEarned = this.moves >= 10 ? 3 : (this.moves >= 4 ? 2 : 1);
-      this.trophyPoints += 40 + starsEarned * 20 + Math.floor(this.score / 100);
-      this.xp += 80 + starsEarned * 15;
-      this.eventProgress += 1;
-      localStorage.setItem('color_kingdom_trophies', String(this.trophyPoints));
-      localStorage.setItem('color_kingdom_xp', String(this.xp));
-      localStorage.setItem('color_kingdom_event', String(this.eventProgress));
-      this.coins += earned; this.updateWallet();
-      icon.textContent = this.level.isBoss ? '🐉' : '👑';
-      title.textContent = this.level.isBoss ? 'انتصار أسطوري!' : 'أحسنت!';
-      stars.textContent = this.moves >= 10 ? '⭐⭐⭐' : (this.moves >= 4 ? '⭐⭐' : '⭐');
-      sub.textContent = `المرحلة ${this.level.id} — النتيجة: ${this.score}`;
-      reward.textContent = `+${earned} 🪙`;
-      btn.textContent = this.levelIndex >= LEVELS.length - 1 ? 'إعادة المغامرة' : 'المرحلة التالية';
-      btn.onclick = () => this.startLevel(this.levelIndex >= LEVELS.length - 1 ? 0 : next);
-    } else {
-      icon.textContent = '💔'; title.textContent = 'انتهت الحركات'; stars.textContent = '☆☆☆';
-      sub.textContent = `حاول مجدداً في المرحلة ${this.level.id}`;
-      reward.textContent = `أفضل نتيجة: ${this.bestScore}`;
-      btn.textContent = 'إعادة المحاولة'; btn.onclick = () => this.startLevel(this.levelIndex, this.previewMode);
-    }
-    modal.classList.remove('hidden');
   }
 
   checkEnd() {
-    const done = Object.entries(this.level.targets).every(([k, v]) => k === 'boss' ? this.bossDamage >= v : (this.collected[k] || 0) >= v);
+    const done = Object.entries(this.level.targets).every(
+      ([k, v]) => (this.collected[k] || 0) >= v
+    );
     if (done) {
-      setTimeout(() => this.showModal(true), 150);
+      this.showEndScreen(true);
     } else if (this.moves <= 0) {
-      setTimeout(() => this.showModal(false), 150);
+      this.showEndScreen(false);
     }
   }
 
-  openPanel(type) {
-    const host = document.getElementById('panel-content');
-    const panel = document.getElementById('panel-modal');
-    if (type === 'kingdom') {
-      const worlds = WORLD_DEFS.map(w => {
-        const unlocked = this.maxUnlocked >= w.start;
-        const completed = Math.max(0, Math.min(w.end, this.maxUnlocked - 1) - w.start + 1);
-        return `<article class="world-card ${unlocked ? '' : 'locked'}"><div class="world-icon">${w.icon}</div><b>${w.name}</b><small>المراحل ${w.start}–${w.end} • ${completed}/20</small><div class="progress-line"><i style="width:${Math.max(0,completed/20*100)}%"></i></div><button ${unlocked ? `data-level="${Math.max(w.start-1, Math.min(w.end-1, this.maxUnlocked-1))}"` : 'disabled'}>${unlocked ? 'تابع اللعب' : '🔒 مغلق'}</button></article>`;
-      }).join('');
-      host.innerHTML = `<h2 class="panel-title">🏰 خريطة المملكة</h2><p class="panel-sub">حرّر العوالم وافتح الطريق إلى قلعة الساحر.</p><div class="world-grid">${worlds}</div><div class="notice">أعلى مرحلة مفتوحة: ${this.maxUnlocked} من 100. كل انتصار يفتح المرحلة التالية.</div>`;
-      host.querySelectorAll('[data-level]').forEach(b => b.addEventListener('click', () => { this.closePanel(); this.startLevel(Number(b.dataset.level)); }));
-    } else if (type === 'levels') {
-      const groups = WORLD_DEFS.map(w => {
-        const buttons = LEVELS.filter(level => level.id >= w.start && level.id <= w.end).map(level => {
-          const isBoss = !!level.isBoss;
-          const cleared = level.id < this.maxUnlocked;
-          return `<button class="level-pick ${isBoss ? 'boss-level' : ''} ${cleared ? 'cleared-level' : ''}" data-preview-level="${level.id - 1}" title="${level.world}${isBoss ? ' — مواجهة زعيم' : ''}">${level.id}${isBoss ? ' 👑' : ''}</button>`;
-        }).join('');
-        return `<section class="level-world-group"><h3>${w.icon} ${w.name}<small>${w.start}–${w.end}</small></h3><div class="level-pick-grid">${buttons}</div></section>`;
-      }).join('');
-      host.innerHTML = `<h2 class="panel-title">🗺️ استعراض جميع المستويات</h2>
-        <p class="panel-sub">اختر أي مستوى من المستويات الـ100 لمشاهدة تصميمه وعالمه، حتى لو لم تفتحه بعد.</p>
-        <div class="level-legend"><span>🟢 مستوى مفتوح/مكتمل</span><span>🔒 مستوى لم يُفتح بعد — متاح للمعاينة</span><span>👑 مواجهة زعيم</span></div>
-        ${groups}
-        <div class="notice">المعاينة لا تغيّر تقدمك ولا تمنح ذهباً أو كؤوساً أو خبرة. أكمل اللعب من زر «المملكة» لمتابعة مسارك الطبيعي.</div>`;
-      host.querySelectorAll('[data-preview-level]').forEach(b => b.addEventListener('click', () => {
-        this.closePanel();
-        this.startLevel(Number(b.dataset.previewLevel), true);
-      }));
-    } else if (type === 'tournament') {
-      const tier = this.trophyPoints >= 5000 ? '👑 الماسي' : this.trophyPoints >= 2500 ? '💎 البلاتيني' : this.trophyPoints >= 1000 ? '🥇 الذهبي' : this.trophyPoints >= 300 ? '🥈 الفضي' : '🥉 البرونزي';
-      const rows = [['🏆','نقاط الكؤوس',this.trophyPoints.toLocaleString('en-US')],['⭐','أفضل نتيجة',this.bestScore.toLocaleString('en-US')],['⚔️','نتيجة المرحلة الحالية',this.score.toLocaleString('en-US')]];
-      host.innerHTML = `<h2 class="panel-title">🏆 دوري COLOR KINGDOM</h2><p class="panel-sub">ارفع نقاط الكؤوس بإنهاء المراحل وتحقيق نتائج أعلى.</p>
-        <div class="league-banner"><strong>${tier}</strong><span>رتبتك الحالية</span></div>
-        ${rows.map(r=>`<div class="leader-row"><span>${r[0]} ${r[1]}</span><b>${r[2]}</b></div>`).join('')}
-        <div class="notice"><b>ملاحظة مهمة:</b> هذا دوري محلي تجريبي على جهازك، وليس ترتيباً عالمياً مباشراً. لا توجد حسابات لاعبين أو خادم أو تحقق ضد الغش في هذه الحزمة.</div>`;
-    } else if (type === 'creatures') {
-      const petXp = this.xp;
-      const nextPet = this.petLevel * 250;
-      host.innerHTML = `<h2 class="panel-title">🐉 رفقاء المملكة</h2>
-        <p class="panel-sub">اجمع الخبرة من المراحل وطوّر رفيقك السحري.</p>
-        <div class="pet-showcase"><div class="pet-emoji">🐲</div><b>تنين البلورات</b><span>المستوى ${this.petLevel}</span></div>
-        <div class="progress-line"><i style="width:${Math.min(100,(petXp % nextPet)/nextPet*100)}%"></i></div>
-        <p class="panel-sub">${petXp % nextPet} / ${nextPet} خبرة للمستوى التالي</p>
-        <button class="panel-action" id="upgrade-pet" ${petXp >= nextPet ? '' : 'disabled'}>تطوير الرفيق (${nextPet} XP)</button>
-        <div class="notice">قدرات الرفيق هنا تجميلية/تقدم محلي في V19. لم نفعّل تأثيرات تمنح أفضلية في البطولات.</div>`;
-      const upgrade = host.querySelector('#upgrade-pet');
-      if (upgrade) upgrade.addEventListener('click', () => {
-        if (this.xp < nextPet) return;
-        this.xp -= nextPet; this.petLevel++;
-        localStorage.setItem('color_kingdom_xp', String(this.xp));
-        localStorage.setItem('color_kingdom_pet_level', String(this.petLevel));
-        this.openPanel('creatures');
-      });
-    } else if (type === 'events') {
-      const progress = this.eventProgress % 5;
-      host.innerHTML = `<h2 class="panel-title">✨ حدث بوابة البلورات</h2>
-        <p class="panel-sub">أكمل خمس مراحل لفتح صندوق الحدث.</p>
-        <div class="event-portal">🌀💎</div>
-        <div class="progress-line"><i style="width:${progress/5*100}%"></i></div>
-        <div class="leader-row"><span>تقدم الحدث</span><b>${progress} / 5 مراحل</b></div>
-        <button class="panel-action" id="claim-event" ${progress !== 0 || this.eventProgress < 5 ? 'disabled' : ''}>استلام صندوق البلورات</button>
-        <div class="notice">الحدث يعمل محلياً في هذه النسخة: كل خمس مراحل مكتملة تمنح 300 قطعة ذهبية.</div>`;
-      const claimEvent = host.querySelector('#claim-event');
-      if (claimEvent) claimEvent.addEventListener('click', () => {
-        if (this.eventProgress < 5 || this.eventProgress % 5 !== 0) return;
-        this.eventProgress -= 5; this.coins += 300; this.updateWallet();
-        localStorage.setItem('color_kingdom_event', String(this.eventProgress));
-        this.openPanel('events');
-      });
-    } else if (type === 'rewards') {
-      const today = new Date().toISOString().slice(0,10), claimed = this.dailyClaimed === today;
-      host.innerHTML = `<h2 class="panel-title">🎁 مكافآت المملكة</h2><p class="panel-sub">هدايا يومية تساعدك على مواصلة المغامرة.</p><div class="reward-grid"><div class="reward-card">هدية اليوم<strong>🪙 +150</strong><button id="claim-daily" ${claimed?'disabled':''}>${claimed?'تم الاستلام':'استلام الهدية'}</button></div><div class="reward-card">رصيدك الحالي<strong>🪙 ${this.coins}</strong><small>عملات افتراضية داخل اللعبة</small></div><div class="reward-card">أدوات المساعدة<strong>🔨 ${this.tools.hammer}</strong><small>💣 ${this.tools.bomb} قنابل</small></div><div class="reward-card">إنجازك<strong>⭐ ${this.maxUnlocked-1}/100</strong><small>مراحل مفتوحة</small></div></div><div class="notice">الإعلانات الاختيارية ومكافآتها ستحتاج إلى ربط Google AdMob في نسخة Android. لا يتم تشغيل إعلان حقيقي في هذه النسخة التجريبية.</div>`;
-      const claim = host.querySelector('#claim-daily');
-      if (claim && !claimed) claim.addEventListener('click', () => { this.dailyClaimed = today; localStorage.setItem('color_kingdom_daily', today); this.coins += 150; this.updateWallet(); this.openPanel('rewards'); });
+  showEndScreen(won) {
+    const screen = document.getElementById('end-screen');
+    const icon = document.getElementById('end-icon');
+    const title = document.getElementById('end-title');
+    const msg = document.getElementById('end-message');
+    const btnNext = document.getElementById('btn-next');
+    const btnRetry = document.getElementById('btn-retry');
+
+    document.getElementById('end-score').textContent = this.score;
+    document.getElementById('end-level').textContent = this.level.id;
+
+    if (won) {
+      icon.textContent = '🎉';
+      title.textContent = 'مبروك!';
+      msg.textContent = `أنهيت المرحلة ${this.level.id} بنجاح`;
+      btnNext.classList.remove('hidden');
+      btnNext.style.display = '';
+      btnRetry.textContent = 'إعادة المرحلة';
+    } else {
+      icon.textContent = '😔';
+      title.textContent = 'انتهت الحركات';
+      msg.textContent = 'حاول مرة أخرى، يمكنك فعلها!';
+      btnNext.style.display = 'none';
+      btnRetry.textContent = 'إعادة المحاولة';
     }
-    panel.classList.remove('hidden');
+
+    screen.classList.remove('hidden');
   }
 
-  closePanel() { document.getElementById('panel-modal').classList.add('hidden'); }
+  hideEndScreen() {
+    document.getElementById('end-screen').classList.add('hidden');
+  }
 
   render() {
     const boardEl = document.getElementById('board');
@@ -849,9 +578,15 @@ class Game {
             cell.dropped = false;
           }
           if (cell.grass) div.classList.add('grass');
-          if (cell.booster && SVG_ICONS[cell.booster]) {
-            div.classList.add(cell.booster);
-            div.innerHTML = SVG_ICONS[cell.booster];
+          if (cell.booster === 'barrel') {
+            div.classList.add('barrel');
+            div.textContent = '🛢️';
+          } else if (cell.booster === 'rocket_h') {
+            div.classList.add('rocket_h');
+            div.textContent = '➡️';
+          } else if (cell.booster === 'rocket_v') {
+            div.classList.add('rocket_v');
+            div.textContent = '⬇️';
           } else {
             div.classList.add(`c${cell.color}`);
           }
@@ -862,31 +597,12 @@ class Game {
 
     document.getElementById('moves').textContent = this.moves;
     document.getElementById('score').textContent = this.score;
-    document.getElementById('best-score').textContent = this.bestScore;
-    document.getElementById('world-name').textContent = `${this.level.worldIcon || '🏰'} ${this.level.world || ''}`;
-    const sceneTitle = document.querySelector('.board-frame-top b');
-    if (sceneTitle) sceneTitle.textContent = this.level.world || 'مملكة الألوان';
-    document.body.dataset.world = this.level.theme || 'village';
     document.getElementById('level-badge').textContent = `المرحلة ${this.level.id}`;
-    const boardWrap = document.querySelector('.board-wrap');
-    if (boardWrap) {
-      boardWrap.classList.remove('world-village', 'world-forest', 'world-ice', 'world-volcano', 'world-wizard');
-      boardWrap.classList.add(`world-${this.level.theme || 'village'}`);
-    }
-    const bossStrip = document.getElementById('boss-strip');
-    bossStrip.classList.toggle('hidden', !this.level.isBoss);
-    if (this.level.isBoss) {
-      const total = this.level.targets.boss, left = Math.max(0, total - this.bossDamage);
-      document.getElementById('boss-name').textContent = this.level.bossName || 'حارس العالم';
-      document.getElementById('boss-left').textContent = left;
-      document.getElementById('boss-health').style.width = `${(left / total) * 100}%`;
-      document.getElementById('boss-icon').textContent = this.level.theme === 'ice' ? '🐲' : this.level.theme === 'volcano' ? '🔥' : '🐉';
-    }
     this.updateToolButtons();
     const targetsEl = document.getElementById('targets');
     targetsEl.innerHTML = Object.entries(this.level.targets)
       .map(([k, need]) => {
-        const cur = k === 'boss' ? this.bossDamage : (this.collected[k] || 0);
+        const cur = this.collected[k] || 0;
         const cls = cur >= need ? 'target-pill done' : 'target-pill';
         return `<span class="${cls}">${TARGET_LABELS[k] || k}: ${cur}/${need}</span>`;
       })
