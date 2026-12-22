@@ -162,11 +162,26 @@ class Game {
     return document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
   }
 
-  getStepPx() {
-    const sample = document.querySelector('.cell:not(.empty)');
-    if (!sample) return 48;
-    const rect = sample.getBoundingClientRect();
-    return rect.width + 5;
+  getStepPx(axis = 'x', r = null, c = null) {
+    // Measure the real center-to-center grid pitch. Cell width alone is not
+    // reliable on portrait screens because row and column gaps can differ.
+    const boardEl = document.getElementById('board');
+    if (r !== null && c !== null) {
+      const current = this.getCellEl(r, c);
+      const next = axis === 'x' ? this.getCellEl(r, c + 1) : this.getCellEl(r + 1, c);
+      if (current && next) {
+        const a = current.getBoundingClientRect();
+        const b = next.getBoundingClientRect();
+        return axis === 'x'
+          ? Math.abs((b.left + b.width / 2) - (a.left + a.width / 2))
+          : Math.abs((b.top + b.height / 2) - (a.top + a.height / 2));
+      }
+    }
+    if (boardEl) {
+      const rect = boardEl.getBoundingClientRect();
+      return axis === 'x' ? rect.width / this.board.cols : rect.height / this.board.rows;
+    }
+    return 48;
   }
 
   spawnBoosterFX(r, c, type) {
@@ -242,16 +257,17 @@ class Game {
         return;
       }
 
-      const step = this.getStepPx();
+      const stepX = this.getStepPx('x', r, c);
+      const stepY = this.getStepPx('y', r, c);
       const sourceEl = this.getCellEl(r, c);
       if (sourceEl) {
         sourceEl.classList.add('dragging');
-        sourceEl.style.transform = 'translate3d(0px, 0px, 0) scale(1.12)';
+        sourceEl.style.transform = 'translate3d(0px, 0px, 0)';
       }
 
       this.dragState = {
         pointerId, r, c, startX: clientX, startY: clientY,
-        step, axis: null, target: null, sourceEl, targetEl: null, committed: false
+        stepX, stepY, axis: null, target: null, sourceEl, targetEl: null, committed: false
       };
     };
 
@@ -266,29 +282,30 @@ class Game {
 
       let offset = 0;
       let nr = st.r, nc = st.c;
+      st.target = null;
       if (st.axis === 'x') {
         const sign = dx >= 0 ? 1 : -1;
         nc = st.c + sign;
         if (!this.board.inBounds(nr, nc) || this.board.grid[nr][nc].kind === 'empty') {
-          offset = Math.max(-st.step * 0.28, Math.min(st.step * 0.28, dx));
+          offset = Math.max(-st.stepX * 0.22, Math.min(st.stepX * 0.22, dx));
         } else {
-          offset = Math.max(-st.step, Math.min(st.step, dx));
+          offset = Math.max(-st.stepX, Math.min(st.stepX, dx));
           st.target = { r: nr, c: nc };
         }
       } else if (st.axis === 'y') {
         const sign = dy >= 0 ? 1 : -1;
         nr = st.r + sign;
         if (!this.board.inBounds(nr, nc) || this.board.grid[nr][nc].kind === 'empty') {
-          offset = Math.max(-st.step * 0.28, Math.min(st.step * 0.28, dy));
+          offset = Math.max(-st.stepY * 0.22, Math.min(st.stepY * 0.22, dy));
         } else {
-          offset = Math.max(-st.step, Math.min(st.step, dy));
+          offset = Math.max(-st.stepY, Math.min(st.stepY, dy));
           st.target = { r: nr, c: nc };
         }
       }
 
       if (st.sourceEl) {
-        if (st.axis === 'x') st.sourceEl.style.transform = `translate3d(${offset}px, 0, 0) scale(1.12)`;
-        if (st.axis === 'y') st.sourceEl.style.transform = `translate3d(0, ${offset}px, 0) scale(1.12)`;
+        if (st.axis === 'x') st.sourceEl.style.transform = `translate3d(${offset}px, 0, 0)`;
+        if (st.axis === 'y') st.sourceEl.style.transform = `translate3d(0, ${offset}px, 0)`;
       }
 
       const nextTargetEl = st.target ? this.getCellEl(st.target.r, st.target.c) : null;
@@ -324,7 +341,7 @@ class Game {
       if (st.committed) return;
       if (movedDist < 10) {
         this.onCellTap(r1, c1);
-      } else if (target && movedDist >= st.step * 0.22) {
+      } else if (target && movedDist >= Math.min(st.stepX, st.stepY) * 0.22) {
         this.selected = null;
         this.animateSwapAndCommit(r1, c1, target.r, target.c);
       } else {
@@ -358,16 +375,21 @@ class Game {
 
     const el1 = this.getCellEl(r1, c1);
     const el2 = this.getCellEl(r2, c2);
-    const step = this.getStepPx();
-    const dx = (c2 - c1) * step;
-    const dy = (r2 - r1) * step;
+    const rect1 = el1?.getBoundingClientRect();
+    const rect2 = el2?.getBoundingClientRect();
+    const dx = rect1 && rect2
+      ? (rect2.left + rect2.width / 2) - (rect1.left + rect1.width / 2)
+      : (c2 - c1) * this.getStepPx('x', r1, c1);
+    const dy = rect1 && rect2
+      ? (rect2.top + rect2.height / 2) - (rect1.top + rect1.height / 2)
+      : (r2 - r1) * this.getStepPx('y', r1, c1);
 
     if (el1 && el2) {
       el1.classList.add('swap-move');
       el2.classList.add('swap-move');
       requestAnimationFrame(() => {
-        el1.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.06)`;
-        el2.style.transform = `translate3d(${-dx}px, ${-dy}px, 0) scale(1.06)`;
+        el1.style.transform = `translate3d(${dx}px, ${dy}px, 0)`;
+        el2.style.transform = `translate3d(${-dx}px, ${-dy}px, 0)`;
       });
       setTimeout(() => this.trySwap(r1, c1, r2, c2), 210);
     } else {

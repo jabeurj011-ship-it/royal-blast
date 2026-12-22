@@ -86,3 +86,11 @@
 - إضافة إطار داخلي للوحة مع عنوان يتغير تلقائياً حسب العالم الحالي.
 - الحفاظ على محرك المطابقة والسحب والأهداف والمراحل والأدوات دون تغيير منطق اللعب.
 - الرسوم الحالية CSS/SVG ورموز؛ لم تُضف نماذج شخصيات ثلاثية الأبعاد أو رسومات بيئية مرسومة مستقلة.
+
+
+## V25 — Smooth grid movement and restored tile size
+- Grid movement now measures the actual center-to-center distance between adjacent cells, separately for horizontal and vertical movement.
+- Removed the 12% drag enlargement and replaced the overshooting swap easing with a smooth, non-overshooting curve.
+- Restored the board frame to the full available width so tiles are no longer reduced by the previous 7/8 width constraint.
+- Match logic, level data, scoring, and boosters remain unchanged.
+- JavaScript syntax was checked; final appearance and touch feel still need confirmation on the target Android phone.
