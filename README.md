@@ -140,11 +140,19 @@
 - JavaScript syntax validation passed. This is not a device test.
 
 
-## V29 — Fast cascades and responsive tile motion
-- Fixed a cascade pacing bottleneck: the previous fall timer always waited at least 180 ms, even when the measured animation had already finished.
-- The gravity animation now reports the actual longest tile animation instead of imposing an artificial 180 ms minimum.
-- Reduced the match-clear pause and cascade handoff; the next match is checked shortly after the last falling tile lands.
-- Added a short, consistent clear-pop animation with Web Animations API and CSS fallback.
-- Reduced swipe-commit and invalid-swap recovery timing.
-- Preserved the 2x2 same-color disco bonus, color-clear behavior, boosters, levels, score, and progression.
-- Validation: JavaScript syntax checks and archive integrity checks performed. Real Android visual/touch testing is still required.
+## V31 — Direct Swipe Movement Engine
+- Replaced the previous floating drag-ghost / release-threshold input with a dedicated `SwipeMovement` class based on the user-provided interaction pattern.
+- The selected tile now follows the finger directly; the adjacent tile moves in the opposite direction.
+- A valid adjacent swap commits as soon as the drag reaches 50% of a cell, rather than waiting for pointer release.
+- Short touches still call the existing tile-tap / booster behavior. Hammer and bomb tools remain integrated.
+- The engine delegates the actual board swap and match resolution to the existing Game methods; gravity and cascade logic are not rewritten in this update.
+- JavaScript syntax and ZIP integrity checks are required; real-device touch feel still needs user verification.
+
+
+## V32 — Gravity + Cascade Engine
+- Integrated `gravity-cascade.js` to run clear → gravity → match scan repeatedly until the board settles.
+- Connected both normal matches and tool/booster clears to the same cascade resolver.
+- Preserved the existing 2×2 disco bonus and the 5/6+ cluster boosters.
+- Added `Board.applyGravity(sanitize = true)`; cascade resolution calls `applyGravity(false)` so newly formed matches are not erased before detection.
+- Cascade checks begin after the actual fall animation duration; no extra artificial pause is inserted between cascade steps.
+- JavaScript syntax and focused cascade logic tests passed; Android touch/visual testing remains required.

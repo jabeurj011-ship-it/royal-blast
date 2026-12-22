@@ -198,7 +198,7 @@ class Board {
     return clusters;
   }
 
-  applyGravity() {
+  applyGravity(sanitize = true) {
     for (let c = 0; c < this.cols; c++) {
       let writeRow = this.rows - 1;
       for (let r = this.rows - 1; r >= 0; r--) {
@@ -229,6 +229,6 @@ class Board {
         }
       }
     }
-    this.sanitizeBoard(true);
+    if (sanitize) this.sanitizeBoard(true);
   }
 }

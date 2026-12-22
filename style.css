@@ -352,3 +352,25 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;z-i
 .cell.drop-in { animation: none !important; }
 .cell { transition: transform .12s cubic-bezier(.16,.78,.24,1), opacity .10s ease, filter .10s ease; }
 .cell.swap-move { transition: transform .13s cubic-bezier(.16,.78,.24,1) !important; }
+
+/* V30 FINAL OVERRIDES — placed last to defeat legacy duplicate rules. */
+.cell.swap-move {
+  transition: transform 130ms cubic-bezier(.16,.78,.24,1) !important;
+  will-change: transform;
+}
+.cell.pop-clear {
+  animation: none !important;
+  transition: none !important;
+}
+.cell.drop-in {
+  animation: none !important;
+}
+.cell {
+  transition: transform 120ms cubic-bezier(.16,.78,.24,1), opacity 100ms ease, filter 100ms ease;
+}
+
+
+/* V31 — live finger-follow movement (SwipeMovement engine) */
+#board { touch-action: none; }
+.cell.dragging { transition: none !important; z-index: 45 !important; transform-origin: center; filter: brightness(1.14) saturate(1.12); }
+.cell.drag-neighbor { transition: none !important; z-index: 40 !important; filter: brightness(1.08); }
