@@ -842,6 +842,9 @@ class Game {
     document.getElementById('score').textContent = this.score;
     document.getElementById('best-score').textContent = this.bestScore;
     document.getElementById('world-name').textContent = `${this.level.worldIcon || '🏰'} ${this.level.world || ''}`;
+    const sceneTitle = document.querySelector('.board-frame-top b');
+    if (sceneTitle) sceneTitle.textContent = this.level.world || 'مملكة الألوان';
+    document.body.dataset.world = this.level.theme || 'village';
     document.getElementById('level-badge').textContent = `المرحلة ${this.level.id}`;
     const boardWrap = document.querySelector('.board-wrap');
     if (boardWrap) {
