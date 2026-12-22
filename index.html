@@ -3,73 +3,126 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#101d42" />
-  <title>مملكة الألوان — COLOR KINGDOM</title>
-  <link rel="stylesheet" href="style.css?v=24.1" />
+  <title>مملكة الألوان — Color Kingdom Pro</title>
+  <link rel="stylesheet" href="style.css?v=20261222-2" />
 </head>
 <body>
   <div class="app">
-    <header class="topbar">
-      <div class="brand"><span class="brand-crown">👑</span><div><b>مملكة الألوان</b><small>COLOR KINGDOM</small><em class="build-version">V25 · تساقط احترافي وألوان أوضح</em></div></div>
-      <div class="wallet"><span>🪙</span><b id="coin-count">250</b></div>
-    </header>
-
-    <nav class="quick-nav" aria-label="القائمة الرئيسية">
-      <button data-panel="kingdom">🏰 <span>المملكة</span></button>
-      <button data-panel="levels">🗺️ <span>كل المراحل</span></button>
-      <button data-panel="tournament">🏆 <span>البطولات</span></button>
-      <button data-panel="rewards">🎁 <span>المكافآت</span></button>
-      <button data-panel="creatures">🐉 <span>المخلوقات</span></button>
-      <button data-panel="events">✨ <span>الأحداث</span></button>
-    </nav>
-
     <header class="hud">
-      <div class="hud-box"><div class="label">المهمة</div><div id="targets" class="targets"></div></div>
-      <div class="center-info"><div class="avatar" id="avatar">👑</div><div class="level-badge" id="level-badge">المرحلة 1</div></div>
-      <div class="hud-box"><div class="label">الحركات</div><div id="moves" class="moves">25</div></div>
+      <div class="hud-side">
+        <span class="hud-label">الأهداف</span>
+        <div id="targets" class="targets"></div>
+      </div>
+
+      <button id="btn-daily" class="icon-btn" type="button" title="مكافأة يومية">🎁</button>
+      <button id="btn-map" class="hud-center" type="button" title="خريطة المملكة">
+        <div class="avatar" id="avatar">👑</div>
+        <div class="level-badge" id="level-badge">المرحلة 1</div>
+      </button>
+
+      <div class="hud-side hud-moves">
+        <span class="hud-label">الحركات</span>
+        <div id="moves" class="moves">25</div>
+      </div>
     </header>
 
-    <div class="score-bar">
-      <span>⭐ <b id="score">0</b></span>
-      <span>أفضل: <b id="best-score">0</b></span>
-      <span id="world-name">القرية الملونة</span>
-    </div>
-
-    <div id="boss-strip" class="boss-strip hidden"><span id="boss-icon">🐉</span><div class="boss-info"><b id="boss-name">تنين اللهب</b><div class="boss-track"><i id="boss-health"></i></div></div><strong id="boss-left">24</strong></div>
+    <section class="meta-bar">
+      <div class="meta-pill">⭐ <span id="score">0</span></div>
+      <div class="meta-pill">🏆 <span id="best-score">0</span></div>
+      <div class="meta-pill">🪙 <span id="coins">200</span></div>
+      <button id="btn-sound" class="icon-btn" type="button" title="الصوت">🔊</button>
+    </section>
 
     <main class="board-wrap">
-      <div class="scene-halo" aria-hidden="true"></div>
-      <div class="scene-mountains" aria-hidden="true"></div>
-      <div class="scene-spark scene-spark-a" aria-hidden="true"></div>
-      <div class="scene-spark scene-spark-b" aria-hidden="true"></div>
-      <div class="board-glow"></div>
       <div class="board-frame">
-        <div class="board-frame-top"><span>✦</span><b>القرية الملونة</b><span>✦</span></div>
-        <div id="board" class="board"></div>
+        <div id="board" class="board" aria-label="لوحة اللعب"></div>
+        <div id="fx-layer" class="fx-layer"></div>
       </div>
-      <div id="fx-layer" class="fx-layer"></div>
+      <div id="combo-toast" class="combo-toast hidden"></div>
     </main>
 
     <footer class="dock">
-      <button class="tool" data-tool="hammer" title="مطرقة">🔨 <span id="hammer-count">3</span></button>
-      <button class="tool" data-tool="bomb" title="قنبلة">💣 <span id="bomb-count">2</span></button>
-      <button class="tool" data-tool="shuffle" title="إعادة ترتيب">🔀</button>
-      <button class="tool" data-tool="reset" title="إعادة المرحلة">↻</button>
+      <button class="tool" data-tool="hammer" type="button" title="مطرقة">
+        <span class="tool-ico">🔨</span>
+        <span class="tool-cnt" id="hammer-count">3</span>
+      </button>
+      <button class="tool" data-tool="bomb" type="button" title="برميل TNT">
+        <span class="tool-ico">🧨</span>
+        <span class="tool-cnt" id="bomb-count">2</span>
+      </button>
+      <button class="tool" data-tool="shuffle" type="button" title="إعادة ترتيب">
+        <span class="tool-ico">🔀</span>
+        <span class="tool-cnt" id="shuffle-count">2</span>
+      </button>
+      <button class="tool" data-tool="reset" type="button" title="إعادة المرحلة">
+        <span class="tool-ico">🔄</span>
+      </button>
     </footer>
-    <div class="hint-line">طابق 3 قطع أو أكثر • اسحب أو المس قطعتين متجاورتين</div>
   </div>
 
-  <div id="modal" class="modal hidden"><div class="modal-card">
-    <div class="modal-crown" id="modal-icon">👑</div><h2 id="modal-title">ممتاز!</h2>
-    <div class="modal-stars" id="modal-stars">⭐⭐⭐</div><p id="modal-subtitle">المرحلة 1</p>
-    <div class="modal-reward" id="modal-reward">+200 🪙</div><button id="modal-action" class="modal-btn">متابعة</button>
-  </div></div>
+  <!-- نافذة نهاية المرحلة -->
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div id="modal-icon" class="modal-icon">👑</div>
+      <h2 id="modal-title">ممتاز!</h2>
+      <div id="modal-stars" class="modal-stars">⭐⭐⭐</div>
+      <p id="modal-sub" class="modal-sub"></p>
+      <div id="modal-reward" class="modal-reward"></div>
+      <div class="modal-actions">
+        <button id="modal-primary" class="btn btn-primary" type="button">متابعة</button>
+        <button id="modal-secondary" class="btn btn-ghost" type="button">إعادة</button>
+      </div>
+    </div>
+  </div>
 
-  <div id="panel-modal" class="modal hidden"><section class="panel-card">
-    <button class="panel-close" id="panel-close" aria-label="إغلاق">×</button>
-    <div id="panel-content"></div>
-  </section></div>
+  <!-- نافذة خريطة المملكة والمراحل -->
+  <div id="map-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card map-card">
+      <div class="map-head">
+        <h2>خريطة مملكة الألوان</h2>
+        <button id="close-map" class="icon-btn" type="button">✕</button>
+      </div>
+      <div id="world-tabs" class="world-tabs"></div>
+      <div id="level-grid" class="level-grid"></div>
+    </div>
+  </div>
 
-  <script src="levels.js?v=24.1"></script><script src="boosters.js?v=24.1"></script><script src="board.js?v=24.1"></script><script src="game.js?v=24.1"></script>
+
+  <!-- شاشة البداية الملكية -->
+  <div id="start-modal" class="modal" role="dialog" aria-modal="true">
+    <div class="modal-card start-card">
+      <div class="modal-icon">👑</div>
+      <h2>مملكة الألوان</h2>
+      <p class="modal-sub">COLOR KINGDOM</p>
+      <div class="start-stats">
+        <span>🪙 <b id="start-coins">200</b></span>
+        <span>⭐ <b id="start-stars">0</b></span>
+      </div>
+      <div class="modal-actions">
+        <button id="btn-play" class="btn btn-primary" type="button">ابدأ اللعب</button>
+        <button id="btn-start-map" class="btn btn-ghost" type="button">الخريطة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- نافذة المكافآت اليومية -->
+  <div id="daily-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-icon">🎁</div>
+      <h2>المكافأة اليومية</h2>
+      <p id="daily-status" class="modal-sub"></p>
+      <div id="daily-days" class="daily-days"></div>
+      <div class="modal-actions">
+        <button id="btn-claim-daily" class="btn btn-primary" type="button">استلام المكافأة</button>
+        <button id="close-daily" class="btn btn-ghost" type="button">إغلاق</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="levels.js?v=20261222-2"></script>
+  <script src="audio.js?v=20261222-2"></script>
+  <script src="boosters.js?v=20261222-2"></script>
+  <script src="board.js?v=20261222-2"></script>
+  <script src="game.js?v=20261222-2"></script>
 </body>
 </html>
