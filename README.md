@@ -138,3 +138,13 @@
 - Tightened swap transitions to 130 ms.
 - Matching, bonus creation, and color-clear rules are unchanged from V27.
 - JavaScript syntax validation passed. This is not a device test.
+
+
+## V29 — Fast cascades and responsive tile motion
+- Fixed a cascade pacing bottleneck: the previous fall timer always waited at least 180 ms, even when the measured animation had already finished.
+- The gravity animation now reports the actual longest tile animation instead of imposing an artificial 180 ms minimum.
+- Reduced the match-clear pause and cascade handoff; the next match is checked shortly after the last falling tile lands.
+- Added a short, consistent clear-pop animation with Web Animations API and CSS fallback.
+- Reduced swipe-commit and invalid-swap recovery timing.
+- Preserved the 2x2 same-color disco bonus, color-clear behavior, boosters, levels, score, and progression.
+- Validation: JavaScript syntax checks and archive integrity checks performed. Real Android visual/touch testing is still required.

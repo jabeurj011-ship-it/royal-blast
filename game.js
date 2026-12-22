@@ -414,7 +414,7 @@ class Game {
         el1.style.transform = `translate3d(${dx}px,${dy}px,0)`;
         el2.style.transform = `translate3d(${-dx}px,${-dy}px,0)`;
       });
-      setTimeout(() => this.trySwap(r1, c1, r2, c2), 230);
+      setTimeout(() => this.trySwap(r1, c1, r2, c2), 155);
     } else {
       this.trySwap(r1, c1, r2, c2);
     }
@@ -524,14 +524,14 @@ class Game {
     const el2 = this.getCellEl(r2, c2);
     [el1, el2].forEach(el => {
       if (!el) return;
-      el.style.transition = 'transform 170ms cubic-bezier(.2,.85,.25,1.25)';
+      el.style.transition = 'transform 135ms cubic-bezier(.2,.78,.25,1)';
       el.style.transform = 'translate3d(0,0,0) scale(1)';
     });
     setTimeout(() => {
       this.render();
       this.shakeCells([[r1, c1], [r2, c2]]);
       this.busy = false;
-    }, 180);
+    }, 145);
   }
 
   processMatches(runs, clusters, squares, pivot) {
@@ -541,9 +541,7 @@ class Game {
     const usedAnchors = new Set();
     const squareAnchors = new Set();
 
-    runs.forEach(run => {
-      run.cells.forEach(([r, c]) => cleared.add(`${r},${c}`));
-    });
+    runs.forEach(run => run.cells.forEach(([r, c]) => cleared.add(`${r},${c}`)));
 
     clusters.forEach(cluster => {
       cluster.cells.forEach(([r, c]) => cleared.add(`${r},${c}`));
@@ -551,7 +549,6 @@ class Game {
       const key = `${anchor[0]},${anchor[1]}`;
       if (usedAnchors.has(key)) return;
       usedAnchors.add(key);
-
       if (cluster.cells.length >= 6) {
         const dir = Math.random() < 0.5 ? 'rocket_h' : 'rocket_v';
         spawns.push({ r: anchor[0], c: anchor[1], type: dir, color: cluster.color });
@@ -571,24 +568,28 @@ class Game {
     });
 
     const coords = [...cleared].map(k => k.split(',').map(Number));
-    this.animateClear(coords);
+    const clearDuration = this.animateClear(coords);
 
+    // Remove matched pieces as soon as the short clear animation finishes.
     setTimeout(() => {
       const fallDuration = this.applyClearAndGravity(coords, spawns);
-      // Wait until every falling piece has landed before checking cascades.
+      // Check the next cascade immediately after the slowest tile has landed.
       setTimeout(() => {
         const nextRuns = this.board.findMatch3Runs();
         const nextClusters = this.board.findConnectedClusters(5);
         const nextSquares = this.board.findSquareMatches();
-        if (nextRuns.length > 0 || nextClusters.length > 0 || nextSquares.length > 0) {
-          const fallbackPivot = (nextSquares[0] && nextSquares[0].cells[0]) || (nextClusters[0] && nextClusters[0].cells[0]) || (nextRuns[0] && nextRuns[0].cells[0]) || pivot;
+        if (nextRuns.length || nextClusters.length || nextSquares.length) {
+          const fallbackPivot =
+            (nextSquares[0] && nextSquares[0].cells[0]) ||
+            (nextClusters[0] && nextClusters[0].cells[0]) ||
+            (nextRuns[0] && nextRuns[0].cells[0]) || pivot;
           this.processMatches(nextRuns, nextClusters, nextSquares, fallbackPivot);
         } else {
           this.busy = false;
           this.checkEnd();
         }
-      }, fallDuration + 35);
-    }, 180);
+      }, fallDuration + 16);
+    }, clearDuration);
   }
 
   shakeCells(coords) {
@@ -614,23 +615,37 @@ class Game {
   }
 
   animateClear(coords) {
+    const duration = 132;
     coords.forEach(([r, c]) => {
       const el = this.getCellEl(r, c);
-      if (el) el.classList.add('pop-clear');
+      if (!el) return;
+      el.classList.add('pop-clear');
+      if (typeof el.animate === 'function') {
+        el.style.transition = 'none';
+        el.animate([
+          { transform: 'scale(1) rotate(0deg)', opacity: 1, filter: 'brightness(1)' },
+          { transform: 'scale(.16) rotate(9deg)', opacity: 0, filter: 'brightness(2)' }
+        ], {
+          duration,
+          easing: 'cubic-bezier(.2,.72,.25,1)',
+          fill: 'forwards'
+        });
+      }
     });
+    return duration;
   }
 
   resolveMove(cells, spendMove) {
     this.busy = true;
-    this.animateClear(cells);
+    const clearDuration = this.animateClear(cells);
     setTimeout(() => {
       const fallDuration = this.applyClearAndGravity(cells, []);
       if (spendMove) this.moves--;
       setTimeout(() => {
         this.busy = false;
         this.checkEnd();
-      }, fallDuration + 35);
-    }, 150);
+      }, fallDuration + 16);
+    }, clearDuration);
   }
 
   capturePiecePositions() {
@@ -654,7 +669,7 @@ class Game {
     const boardRect = boardEl.getBoundingClientRect();
     const sample = boardEl.querySelector('.cell:not(.empty)');
     const step = sample ? sample.getBoundingClientRect().height + 5 : 48;
-    let maxDuration = 180;
+    let maxDuration = 0;
 
     for (let r = 0; r < this.board.rows; r++) {
       for (let c = 0; c < this.board.cols; c++) {
@@ -680,7 +695,7 @@ class Game {
         const rowsTravelled = Math.max(1, Math.round(Math.abs(dy) / step));
         // Fast, controlled gravity: short one-row drops, proportionally longer
         // long falls, with no per-column delay and no visible bounce.
-        const duration = Math.max(105, Math.min(225, 78 + rowsTravelled * 27));
+        const duration = Math.max(98, Math.min(188, 76 + rowsTravelled * 22));
         const delay = 0;
         maxDuration = Math.max(maxDuration, duration);
         el.classList.remove('drop-in');
