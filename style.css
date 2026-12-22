@@ -179,3 +179,24 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;z-i
   transition:transform .23s cubic-bezier(.22,1,.36,1)!important;
   will-change:transform;
 }
+
+
+/* V24.1 — restore fuller tile proportions without widening the board frame */
+.board-wrap{
+  padding:6px;
+}
+.board-frame{
+  padding:2px;
+  gap:2px;
+}
+.board{
+  padding:1px;
+  gap:2px;
+}
+.board .cell{
+  width:100%;
+  height:100%;
+  min-width:0;
+  min-height:0;
+  box-sizing:border-box;
+}

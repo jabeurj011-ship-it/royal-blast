@@ -95,3 +95,9 @@
 - Measures the actual center-to-center distance between neighboring cells for swap animation.
 - Removes the enlarged drag/swap scaling and uses a smooth non-overshooting easing curve.
 - JavaScript syntax checked; touch behavior still requires confirmation on the target Android device.
+
+
+## V24.1 — tile size restoration
+- Keeps the V24 frame width and board aspect ratio unchanged.
+- Recovers usable tile area by reducing only internal padding and inter-cell gaps.
+- Does not stretch the frame, alter the level layout, or change gameplay rules.
