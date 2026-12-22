@@ -1,12 +1,11 @@
 const Boosters = {
-  trigger(board, r, c, type, cleared, processed = new Set(), events = [], targetColor = null) {
+  trigger(board, r, c, type, cleared, processed = new Set(), targetColor = null) {
     const key = `${r},${c}`;
     if (processed.has(key)) return;
     processed.add(key);
 
     const { rows, cols, grid } = board;
     cleared.add(key);
-    events.push({ r, c, type });
 
     const toCheck = [];
     if (type === 'barrel' || type === 'tnt') {
@@ -21,7 +20,7 @@ const Boosters = {
     } else if (type === 'rocket_v') {
       for (let nr = 0; nr < rows; nr++) toCheck.push([nr, c]);
     } else if (type === 'disco') {
-      const col = targetColor !== null ? targetColor : (grid[r][c]?.color ?? 0);
+      const col = targetColor !== null ? targetColor : (grid[r][c] && grid[r][c].kind === 'piece' ? grid[r][c].color : 0);
       for (let nr = 0; nr < rows; nr++) {
         for (let nc = 0; nc < cols; nc++) {
           const cell = grid[nr][nc];
@@ -31,10 +30,11 @@ const Boosters = {
     }
 
     toCheck.forEach(([nr, nc]) => {
-      cleared.add(`${nr},${nc}`);
+      const nKey = `${nr},${nc}`;
+      cleared.add(nKey);
       const cell = grid[nr][nc];
-      if (cell && cell.kind === 'piece' && cell.booster && !processed.has(`${nr},${nc}`)) {
-        this.trigger(board, nr, nc, cell.booster, cleared, processed, events, targetColor);
+      if (cell && cell.kind === 'piece' && cell.booster && !processed.has(nKey)) {
+        this.trigger(board, nr, nc, cell.booster, cleared, processed, targetColor);
       }
     });
   }
