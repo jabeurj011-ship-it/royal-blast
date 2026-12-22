@@ -200,3 +200,47 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;z-i
   min-height:0;
   box-sizing:border-box;
 }
+
+
+/* COLOR KINGDOM V25 — smoother match, gravity and richer crystal finish */
+.board-frame{
+  width:100%;
+  max-width:100%;
+}
+.board{
+  width:100%;
+  max-width:100%;
+}
+.cell{
+  backface-visibility:hidden;
+  transform-origin:50% 50%;
+  will-change:transform,opacity;
+}
+.cell.pop-clear{
+  z-index:25;
+  animation: crystalClear .19s cubic-bezier(.2,.8,.25,1) var(--clear-delay,0ms) both;
+}
+@keyframes crystalClear{
+  0%{transform:scale(1);opacity:1;filter:brightness(1) saturate(1.1)}
+  38%{transform:scale(1.13);opacity:1;filter:brightness(1.9) saturate(1.5)}
+  100%{transform:scale(.12) rotate(12deg);opacity:0;filter:brightness(2.2) saturate(1.8)}
+}
+.cell.c0{
+  background:radial-gradient(circle at 32% 18%,#fff 0%,#ffc0cf 12%,#ff315e 42%,#e0003b 72%,#850027 100%);
+  box-shadow:0 4px 0 #76001d,0 0 19px rgba(255,35,83,.58),inset 0 2px 4px #fff,inset 0 -5px 8px #71001c77;
+}
+.cell.c1{
+  background:radial-gradient(circle at 32% 18%,#fff 0%,#b8ffed 12%,#00e5ad 42%,#00a17d 72%,#00483d 100%);
+  box-shadow:0 4px 0 #005443,0 0 19px rgba(0,235,177,.55),inset 0 2px 4px #fff,inset 0 -5px 8px #004b3d77;
+}
+.cell.c2{
+  background:radial-gradient(circle at 32% 18%,#fff 0%,#c1edff 12%,#268dff 42%,#174ed4 72%,#10266f 100%);
+  box-shadow:0 4px 0 #102d82,0 0 20px rgba(45,151,255,.6),inset 0 2px 4px #fff,inset 0 -5px 8px #071e6a77;
+}
+.cell.c3{
+  background:radial-gradient(circle at 32% 18%,#fff 0%,#fff8b8 12%,#ffd02e 42%,#f08a08 72%,#793b05 100%);
+  box-shadow:0 4px 0 #874300,0 0 20px rgba(255,194,35,.6),inset 0 2px 4px #fff,inset 0 -5px 8px #74390077;
+}
+@media(prefers-reduced-motion:reduce){
+  .cell.pop-clear{animation-duration:.01ms!important;animation-delay:0ms!important}
+}
