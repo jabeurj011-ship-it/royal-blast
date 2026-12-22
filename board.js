@@ -142,6 +142,25 @@ class Board {
     return runs;
   }
 
+  // Detect a compact 2x2 square: two matching pieces on the top row
+  // and two directly beneath them. This is intentionally stricter than
+  // a four-piece connected group or a straight line.
+  findSquareMatches() {
+    const squares = [];
+    for (let r = 0; r < this.rows - 1; r++) {
+      for (let c = 0; c < this.cols - 1; c++) {
+        const cells = [
+          this.grid[r][c], this.grid[r][c + 1],
+          this.grid[r + 1][c], this.grid[r + 1][c + 1]
+        ];
+        if (cells.every(cell => this.isMatchable(cell) && cell.color === cells[0].color)) {
+          squares.push({ color: cells[0].color, cells: [[r,c],[r,c+1],[r+1,c],[r+1,c+1]] });
+        }
+      }
+    }
+    return squares;
+  }
+
   findConnectedClusters(minSize = 5) {
     const visited = new Set();
     const clusters = [];

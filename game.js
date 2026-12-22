@@ -489,17 +489,32 @@ class Game {
       return;
     }
 
+    // A glowing color orb activates when swapped with a normal piece:
+    // every piece of the partner's color is cleared across the board.
+    if (a.booster === 'disco' || b.booster === 'disco' || a.booster === 'color_orb' || b.booster === 'color_orb') {
+      const orb = a.booster === 'disco' || a.booster === 'color_orb'
+        ? { r: r1, c: c1, color: b.color }
+        : { r: r2, c: c2, color: a.color };
+      this.swapCells(r1, c1, r2, c2);
+      const cleared = new Set();
+      Boosters.trigger(this.board, orb.r, orb.c, 'disco', cleared, new Set(), orb.color);
+      this.render();
+      this.resolveMove([...cleared].map(k => k.split(',').map(Number)), true);
+      return;
+    }
+
     this.swapCells(r1, c1, r2, c2);
 
     const runs = this.board.findMatch3Runs();
     const clusters = this.board.findConnectedClusters(5);
-    if (runs.length > 0 || clusters.length > 0) {
+    const squares = this.board.findSquareMatches();
+    if (runs.length > 0 || clusters.length > 0 || squares.length > 0) {
       // Commit the visual swap before clearing so the matched pieces are
       // displayed in their actual destination cells, as in classic match-3 games.
       this.render();
       this.moves--;
       this.pulseAvatar();
-      this.processMatches(runs, clusters, { r: r2, c: c2 });
+      this.processMatches(runs, clusters, squares, { r: r2, c: c2 });
       return;
     }
 
@@ -519,11 +534,12 @@ class Game {
     }, 180);
   }
 
-  processMatches(runs, clusters, pivot) {
+  processMatches(runs, clusters, squares, pivot) {
     this.busy = true;
     const cleared = new Set();
     const spawns = [];
     const usedAnchors = new Set();
+    const squareAnchors = new Set();
 
     runs.forEach(run => {
       run.cells.forEach(([r, c]) => cleared.add(`${r},${c}`));
@@ -544,6 +560,16 @@ class Game {
       }
     });
 
+    squares.forEach(square => {
+      square.cells.forEach(([r, c]) => cleared.add(`${r},${c}`));
+      const anchor = square.cells.find(([r, c]) => r === pivot.r && c === pivot.c) || square.cells[0];
+      const key = `${anchor[0]},${anchor[1]}`;
+      if (!squareAnchors.has(key)) {
+        squareAnchors.add(key);
+        spawns.push({ r: anchor[0], c: anchor[1], type: 'disco', color: square.color });
+      }
+    });
+
     const coords = [...cleared].map(k => k.split(',').map(Number));
     this.animateClear(coords);
 
@@ -553,9 +579,10 @@ class Game {
       setTimeout(() => {
         const nextRuns = this.board.findMatch3Runs();
         const nextClusters = this.board.findConnectedClusters(5);
-        if (nextRuns.length > 0 || nextClusters.length > 0) {
-          const fallbackPivot = (nextClusters[0] && nextClusters[0].cells[0]) || (nextRuns[0] && nextRuns[0].cells[0]) || pivot;
-          this.processMatches(nextRuns, nextClusters, fallbackPivot);
+        const nextSquares = this.board.findSquareMatches();
+        if (nextRuns.length > 0 || nextClusters.length > 0 || nextSquares.length > 0) {
+          const fallbackPivot = (nextSquares[0] && nextSquares[0].cells[0]) || (nextClusters[0] && nextClusters[0].cells[0]) || (nextRuns[0] && nextRuns[0].cells[0]) || pivot;
+          this.processMatches(nextRuns, nextClusters, nextSquares, fallbackPivot);
         } else {
           this.busy = false;
           this.checkEnd();
@@ -636,36 +663,57 @@ class Game {
         const el = this.getCellEl(r, c);
         if (!el) continue;
         const rect = el.getBoundingClientRect();
-        const now = { x: rect.left - boardRect.left, y: rect.top - boardRect.top };
+        const nowX = rect.left - boardRect.left;
+        const nowY = rect.top - boardRect.top;
         const before = previousPositions.get(piece);
         let dx = 0, dy = 0;
         if (before) {
-          dx = before.x - now.x;
-          dy = before.y - now.y;
-        } else if (piece.dropped || el.classList.contains('drop-in')) {
-          // Fresh pieces enter from above the board, not by popping into place.
+          dx = before.x - nowX;
+          dy = before.y - nowY;
+        } else {
+          // New pieces (including a newly-created bonus) enter from above.
+          // Do not rely on piece.dropped: render() consumes that flag.
           dy = -(r + 1) * step;
         }
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
 
-        const distance = Math.max(Math.abs(dx), Math.abs(dy));
-        const duration = Math.max(170, Math.min(430, 145 + distance * 0.72));
-        maxDuration = Math.max(maxDuration, duration);
+        const rowsTravelled = Math.max(1, Math.round(Math.abs(dy) / step));
+        const duration = Math.max(190, Math.min(520, 155 + rowsTravelled * 48));
+        const delay = Math.min(70, c * 7);
+        maxDuration = Math.max(maxDuration, duration + delay);
         el.classList.remove('drop-in');
-        el.style.transition = 'none';
-        el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(.96)`;
         el.style.zIndex = '20';
-        // Commit the starting transform before animating to the landing cell.
-        void el.offsetWidth;
-        requestAnimationFrame(() => {
-          el.style.transition = `transform ${duration}ms cubic-bezier(.18,.78,.25,1)`;
-          el.style.transform = 'translate3d(0,0,0) scale(1)';
-        });
-        setTimeout(() => {
-          el.style.transition = '';
-          el.style.transform = '';
-          el.style.zIndex = '';
-        }, duration + 30);
+
+        if (typeof el.animate === 'function') {
+          const animation = el.animate([
+            { transform: `translate3d(${dx}px, ${dy}px, 0) scale(.965)` },
+            { transform: `translate3d(${dx * .04}px, ${dy * .035}px, 0) scale(1.012)`, offset: .82 },
+            { transform: 'translate3d(0,0,0) scale(1)' }
+          ], {
+            duration,
+            delay,
+            easing: 'cubic-bezier(.20,.72,.22,1)',
+            fill: 'both'
+          });
+          animation.onfinish = () => {
+            animation.cancel();
+            el.style.zIndex = '';
+            el.style.transform = '';
+          };
+        } else {
+          el.style.transition = 'none';
+          el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(.965)`;
+          void el.offsetWidth;
+          requestAnimationFrame(() => {
+            el.style.transition = `transform ${duration}ms cubic-bezier(.20,.72,.22,1) ${delay}ms`;
+            el.style.transform = 'translate3d(0,0,0) scale(1)';
+          });
+          setTimeout(() => {
+            el.style.transition = '';
+            el.style.transform = '';
+            el.style.zIndex = '';
+          }, duration + delay + 40);
+        }
       }
     }
     return maxDuration;

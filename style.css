@@ -322,3 +322,28 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;z-i
   .dock { padding-block: 4px; }
   .tool { min-height: 35px; padding-block: 4px; }
 }
+
+
+/* V27 — glowing color-clear reward */
+.cell.disco,.cell.color_orb {
+  position: relative;
+  overflow: visible;
+  border: 2px solid #fff5b8;
+  background: radial-gradient(circle at 35% 28%, #ffffff 0 8%, #fff7a8 16%, #f6a8ff 38%, #7c4dff 68%, #172b78 100%);
+  box-shadow: 0 0 8px #fff, 0 0 17px #e879f9, 0 0 28px #8b5cf6, inset 0 2px 7px #fff;
+  animation: colorOrbPulse 1.35s ease-in-out infinite alternate;
+}
+.cell.disco:before,.cell.color_orb:before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+  border: 1.5px solid rgba(255,245,170,.85);
+  border-radius: inherit;
+  box-shadow: 0 0 12px #f0abfc;
+  pointer-events: none;
+}
+@keyframes colorOrbPulse {
+  from { filter: brightness(1) saturate(1.05); }
+  to { filter: brightness(1.28) saturate(1.3); }
+}
+.cell.pop-clear { transition: transform .18s ease, opacity .18s ease, filter .18s ease; }
