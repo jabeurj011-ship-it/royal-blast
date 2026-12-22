@@ -3,74 +3,73 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#121b33" />
-  <title>Royal Blast — Candy Swipe v16</title>
-  <link rel="stylesheet" href="style.css?v=16" />
+  <meta name="theme-color" content="#101d42" />
+  <title>مملكة الألوان — COLOR KINGDOM</title>
+  <link rel="stylesheet" href="style.css?v=24" />
 </head>
 <body>
   <div class="app">
-    <header class="hud">
-      <div class="box">
-        <div class="label">الهدف</div>
-        <div id="targets" class="targets"></div>
-      </div>
-      <div class="center-info">
-        <div class="avatar" id="avatar">👑</div>
-        <div class="level-badge" id="level-badge">المرحلة 1</div>
-        <div class="score-wrap">
-          <span class="score-label">النقاط</span>
-          <span id="score" class="score">0</span>
-        </div>
-      </div>
-      <div class="box">
-        <div class="label">الحركات</div>
-        <div id="moves" class="moves">25</div>
-      </div>
+    <header class="topbar">
+      <div class="brand"><span class="brand-crown">👑</span><div><b>مملكة الألوان</b><small>COLOR KINGDOM</small><em class="build-version">V24 · إعادة تصميم بصري ملكي</em></div></div>
+      <div class="wallet"><span>🪙</span><b id="coin-count">250</b></div>
     </header>
 
+    <nav class="quick-nav" aria-label="القائمة الرئيسية">
+      <button data-panel="kingdom">🏰 <span>المملكة</span></button>
+      <button data-panel="levels">🗺️ <span>كل المراحل</span></button>
+      <button data-panel="tournament">🏆 <span>البطولات</span></button>
+      <button data-panel="rewards">🎁 <span>المكافآت</span></button>
+      <button data-panel="creatures">🐉 <span>المخلوقات</span></button>
+      <button data-panel="events">✨ <span>الأحداث</span></button>
+    </nav>
+
+    <header class="hud">
+      <div class="hud-box"><div class="label">المهمة</div><div id="targets" class="targets"></div></div>
+      <div class="center-info"><div class="avatar" id="avatar">👑</div><div class="level-badge" id="level-badge">المرحلة 1</div></div>
+      <div class="hud-box"><div class="label">الحركات</div><div id="moves" class="moves">25</div></div>
+    </header>
+
+    <div class="score-bar">
+      <span>⭐ <b id="score">0</b></span>
+      <span>أفضل: <b id="best-score">0</b></span>
+      <span id="world-name">القرية الملونة</span>
+    </div>
+
+    <div id="boss-strip" class="boss-strip hidden"><span id="boss-icon">🐉</span><div class="boss-info"><b id="boss-name">تنين اللهب</b><div class="boss-track"><i id="boss-health"></i></div></div><strong id="boss-left">24</strong></div>
+
     <main class="board-wrap">
-      <div id="board" class="board"></div>
-      <div id="combo-toast" class="combo-toast hidden"></div>
+      <div class="scene-halo" aria-hidden="true"></div>
+      <div class="scene-mountains" aria-hidden="true"></div>
+      <div class="scene-spark scene-spark-a" aria-hidden="true"></div>
+      <div class="scene-spark scene-spark-b" aria-hidden="true"></div>
+      <div class="board-glow"></div>
+      <div class="board-frame">
+        <div class="board-frame-top"><span>✦</span><b>القرية الملونة</b><span>✦</span></div>
+        <div id="board" class="board"></div>
+      </div>
+      <div id="fx-layer" class="fx-layer"></div>
     </main>
 
     <footer class="dock">
       <button class="tool" data-tool="hammer" title="مطرقة">🔨 <span id="hammer-count">3</span></button>
       <button class="tool" data-tool="bomb" title="قنبلة">💣 <span id="bomb-count">2</span></button>
-      <button class="tool" data-tool="reset" title="إعادة">🔄</button>
+      <button class="tool" data-tool="shuffle" title="إعادة ترتيب">🔀</button>
+      <button class="tool" data-tool="reset" title="إعادة المرحلة">↻</button>
     </footer>
+    <div class="hint-line">طابق 3 قطع أو أكثر • اسحب أو المس قطعتين متجاورتين</div>
   </div>
 
-  <!-- شاشة البداية -->
-  <div id="start-screen" class="overlay">
-    <div class="overlay-card">
-      <div class="logo">👑</div>
-      <h1>Royal Blast</h1>
-      <p class="subtitle">Candy Swipe</p>
-      <button id="btn-start" class="btn primary">ابدأ اللعب</button>
-      <p class="hint">اسحب المربعات المتجاورة لتكوين 3 أو أكثر</p>
-    </div>
-  </div>
+  <div id="modal" class="modal hidden"><div class="modal-card">
+    <div class="modal-crown" id="modal-icon">👑</div><h2 id="modal-title">ممتاز!</h2>
+    <div class="modal-stars" id="modal-stars">⭐⭐⭐</div><p id="modal-subtitle">المرحلة 1</p>
+    <div class="modal-reward" id="modal-reward">+200 🪙</div><button id="modal-action" class="modal-btn">متابعة</button>
+  </div></div>
 
-  <!-- شاشة الفوز / الخسارة -->
-  <div id="end-screen" class="overlay hidden">
-    <div class="overlay-card">
-      <div id="end-icon" class="end-icon">🎉</div>
-      <h2 id="end-title">مبروك!</h2>
-      <p id="end-message"></p>
-      <div class="end-stats">
-        <div>النقاط: <strong id="end-score">0</strong></div>
-        <div>المرحلة: <strong id="end-level">1</strong></div>
-      </div>
-      <div class="end-actions">
-        <button id="btn-next" class="btn primary">المرحلة التالية</button>
-        <button id="btn-retry" class="btn secondary">إعادة المحاولة</button>
-      </div>
-    </div>
-  </div>
+  <div id="panel-modal" class="modal hidden"><section class="panel-card">
+    <button class="panel-close" id="panel-close" aria-label="إغلاق">×</button>
+    <div id="panel-content"></div>
+  </section></div>
 
-  <script src="levels.js?v=16"></script>
-  <script src="boosters.js?v=16"></script>
-  <script src="board.js?v=16"></script>
-  <script src="game.js?v=16"></script>
+  <script src="levels.js?v=24"></script><script src="boosters.js?v=24"></script><script src="board.js?v=24"></script><script src="game.js?v=24"></script>
 </body>
 </html>

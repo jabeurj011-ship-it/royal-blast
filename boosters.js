@@ -1,5 +1,5 @@
 const Boosters = {
-  trigger(board, r, c, type, cleared, processed = new Set()) {
+  trigger(board, r, c, type, cleared, processed = new Set(), targetColor = null) {
     const key = `${r},${c}`;
     if (processed.has(key)) return;
     processed.add(key);
@@ -8,7 +8,6 @@ const Boosters = {
     cleared.add(key);
 
     const toCheck = [];
-    // برميل: يفجر 3×3 شامل المركز
     if (type === 'barrel' || type === 'tnt') {
       for (let dr = -1; dr <= 1; dr++) {
         for (let dc = -1; dc <= 1; dc++) {
@@ -20,15 +19,22 @@ const Boosters = {
       for (let nc = 0; nc < cols; nc++) toCheck.push([r, nc]);
     } else if (type === 'rocket_v') {
       for (let nr = 0; nr < rows; nr++) toCheck.push([nr, c]);
+    } else if (type === 'disco') {
+      const col = targetColor !== null ? targetColor : (grid[r][c] && grid[r][c].kind === 'piece' ? grid[r][c].color : 0);
+      for (let nr = 0; nr < rows; nr++) {
+        for (let nc = 0; nc < cols; nc++) {
+          const cell = grid[nr][nc];
+          if (cell && cell.kind === 'piece' && cell.color === col) toCheck.push([nr, nc]);
+        }
+      }
     }
 
     toCheck.forEach(([nr, nc]) => {
       const nKey = `${nr},${nc}`;
       cleared.add(nKey);
       const cell = grid[nr][nc];
-      // سلسلة تفاعل البونيس
       if (cell && cell.kind === 'piece' && cell.booster && !processed.has(nKey)) {
-        this.trigger(board, nr, nc, cell.booster, cleared, processed);
+        this.trigger(board, nr, nc, cell.booster, cleared, processed, targetColor);
       }
     });
   }

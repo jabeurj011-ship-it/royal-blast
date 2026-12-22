@@ -1,37 +1,88 @@
-# Royal Blast — Candy Swipe v16
+# مملكة الألوان — COLOR KINGDOM v19
 
-لعبة Match-3 عربية بأسلوب Candy Crush / Royal Match.
+نسخة مطوّرة من لعبة المطابقة الأصلية، مع الحفاظ على محرك اللوحة واللمس والسحب.
 
-## التحسينات في v16
-- **إصلاح جوهري**: تفعيل السلاسل (Cascades) بعد الجاذبية. كانت `sanitizeBoard` تُزيل التطابقات الجديدة فوراً فتمنع السلاسل.
-- دعم السلاسل بعد استخدام المطرقة والقنبلة أيضاً.
-- نظام نقاط + مكافأة كومبو مع إشعار بصري.
-- شاشات فوز/خسارة احترافية بدل `alert`.
-- شاشة بداية.
-- 5 مراحل بدل مرحلتين.
-- حفظ تقدّم الأدوات (مطرقة/قنبلة) في localStorage.
-- مكافأة أدوات خفيفة عند الفوز.
-- تحسينات بصرية وCSS أنظف.
+## ما تم تطويره
+- واجهة ملكية حديثة مستديرة بألوان الأزرق والذهبي ولمعان ثلاثي الأبعاد.
+- 100 مرحلة موزعة على خمسة عوالم: القرية الملونة، غابة الأسرار، مملكة الجليد، بركان النار، وقلعة الساحر.
+- مراحل زعماء كل عشر مراحل مع شريط صحة وهدف ضرر خاص.
+- خريطة المملكة وفتح المراحل تدريجياً.
+- عملات افتراضية ومكافأة يومية محفوظة محلياً.
+- نافذة البطولة العالمية كتصميم أولي.
+- حفظ التقدم والعملات والمكافأة اليومية في المتصفح.
+- أدوات المطرقة والقنبلة وإعادة الترتيب وإعادة المرحلة.
 
 ## التشغيل
-افتح `index.html` في المتصفح (يفضل Chrome/Edge على الموبايل أو سطح المكتب).
+1. فك ضغط الملف.
+2. ارفع جميع الملفات التالية إلى المجلد نفسه على الاستضافة: `index.html`, `style.css`, `game.js`, `levels.js`, `board.js`, `boosters.js`.
+3. افتح `index.html` أو رابط الموقع بعد رفع الملفات.
 
-أو عبر خادم محلي:
-```bash
-npx serve .
-```
+## ما لم يتم تفعيله بعد
+- البطولة المعروضة حالياً نموذج واجهة محلي؛ الترتيب العالمي الحقيقي يحتاج خادم حسابات وقاعدة بيانات وواجهات API للتحقق من النتائج ومكافحة الغش.
+- لا توجد إعلانات حقيقية في نسخة الويب؛ دمج Google AdMob يحتاج نسخة Android وربط حساب AdMob وإعدادات التطبيق.
+- حفظ التقدم الحالي محلي على الجهاز عبر `localStorage`، وليس مزامنة سحابية.
+- الرسوم الحالية تستخدم CSS وSVG ورموزاً تعبيرية؛ لم تتم إضافة نماذج شخصيات ثلاثية الأبعاد متحركة بعد.
 
-## التحكم
-- اسحب مربعاً إلى مجاوره لتكوين 3+ من نفس اللون.
-- اضغط على البونيس (🛢️ / ➡️ / ⬇️) لتفعيله.
-- المطرقة: تمسح مربعاً واحداً.
-- القنبلة: تفجير 3×3.
-- زر إعادة: يعيد المرحلة الحالية.
+## فحص تقني
+- تم فحص بناء JavaScript باستخدام `node --check`.
+- تم إنشاء 100 مرحلة وخمسة عوالم و10 مراحل زعماء.
+- تم اختبار إنشاء لوحات المراحل: لا تظهر تطابقات أولية تلقائية في الفحص.
 
-## الملفات
-- `index.html` — الهيكل
-- `style.css` — التصميم
-- `game.js` — منطق اللعبة والواجهة
-- `board.js` — الشبكة، التطابقات، الجاذبية
-- `boosters.js` — البونيسات
-- `levels.js` — المراحل
+
+## V18 – Swipe movement update
+- Tiles track the player's finger continuously during a swipe.
+- Neighbor tile moves in the opposite direction for a live swap preview.
+- A valid swipe commits on release; short/invalid swipes return smoothly.
+- Swap easing and drag feedback refined for a classic match-3 feel.
+
+
+## V19 – Competition & Kingdom Update
+- Added a local trophy/league progression system that awards points and XP for completed levels.
+- Added a magical companion panel with locally saved levels and XP-based upgrades.
+- Added a crystal-gate event that grants a local in-game reward after five completed levels.
+- Expanded the main navigation to include creatures and events.
+- Kept the existing match-3 board, boosters, drag/swipe behavior, levels, and local progress.
+- The tournament panel now shows the player's locally accumulated league points and tier.
+
+## V19 limitations
+- League points, companion progression, and event progress are stored locally in the browser.
+- No real global leaderboard, multiplayer matchmaking, accounts, server validation, or anti-cheat backend is included.
+- No real-time PvP or cash prizes are implemented.
+
+
+## V20 – Brighter tiles and soft empty slots
+- Replaced dark-looking empty edge cells with subtle blue glass slots.
+- Increased tile brightness, saturation, glossy highlights, depth, and colored glow.
+- Preserved the existing board logic, swipe movement, matching, and competition features.
+
+
+## V21 – All Levels Preview
+- Added a dedicated "كل المراحل" menu with all 100 stages grouped into the five worlds.
+- Every stage can be opened for preview, including locked stages.
+- Preview mode does not award coins, trophies, XP, event progress, or unlock campaign stages.
+- Added distinct board-frame color scenes for village, forest, ice, volcano, and wizard worlds.
+- Normal campaign progression remains sequential and unchanged.
+
+
+## V22 — تنويع المراحل
+- استبدال نمط التوليد المتكرر بعشرة تخطيطات مختلفة للوحة تتناوب عبر المراحل.
+- إضافة لوحات ذات فراغات ثابتة وأشكال هندسية مختلفة، مع اختلاف توزيع العشب والأهداف وعدد الحركات.
+- الإبقاء على مراحل الزعماء كل عشر مراحل، مع تصاعد صحة الزعيم ومتطلبات المرحلة.
+- إظهار رقم التحديث V22 أسفل عنوان اللعبة، وتحديث أرقام ملفات CSS/JS لمنع تحميل النسخة القديمة من الذاكرة المؤقتة.
+- ما زالت آليات الأهداف المدعومة في هذه النسخة هي إزالة العشب ومواجهة الزعيم؛ الأنواع الجديدة مثل الجليد والقنابل المتحركة تحتاج برمجة مستقلة لاحقاً.
+
+
+## V23 — إصلاح ظهور الصف الأخير
+- ضبط أبعاد شبكة اللعب لتناسب ارتفاع مساحة اللوحة المتاحة.
+- تثبيت ثمانية صفوف متساوية داخل الشبكة ومنع قص الصف الأخير على شاشات الهاتف.
+- تقليل المسافات وبعض أحجام عناصر الواجهة على الشاشات القصيرة.
+- تحديث رقم النسخة الظاهر تحت عنوان اللعبة إلى V23.
+
+
+## V24 — إعادة تصميم بصري ملكي
+- إعادة بناء مظهر الصفحة بطبقات بصرية أعمق: خلفية سماوية، إطار ملكي، زينة بيئية، وتوهج محيطي.
+- تطوير شريط العنوان والمحفظة ومعلومات المرحلة والأدوات بأطر زجاجية وتدرجات وإضاءات أوضح.
+- تحسين مظهر قطع اللعب لتبدو كبلورات لامعة ذات حواف وعمق وانعكاسات.
+- إضافة إطار داخلي للوحة مع عنوان يتغير تلقائياً حسب العالم الحالي.
+- الحفاظ على محرك المطابقة والسحب والأهداف والمراحل والأدوات دون تغيير منطق اللعب.
+- الرسوم الحالية CSS/SVG ورموز؛ لم تُضف نماذج شخصيات ثلاثية الأبعاد أو رسومات بيئية مرسومة مستقلة.
