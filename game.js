@@ -162,11 +162,24 @@ class Game {
     return document.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
   }
 
-  getStepPx() {
-    const sample = document.querySelector('.cell:not(.empty)');
-    if (!sample) return 48;
-    const rect = sample.getBoundingClientRect();
-    return rect.width + 5;
+  getStepPx(axis = 'x', r = null, c = null) {
+    if (r !== null && c !== null) {
+      const here = this.getCellEl(r, c);
+      const next = axis === 'x' ? this.getCellEl(r, c + 1) : this.getCellEl(r + 1, c);
+      if (here && next) {
+        const a = here.getBoundingClientRect();
+        const b = next.getBoundingClientRect();
+        return axis === 'x'
+          ? Math.abs((b.left + b.width / 2) - (a.left + a.width / 2))
+          : Math.abs((b.top + b.height / 2) - (a.top + a.height / 2));
+      }
+    }
+    const boardEl = document.getElementById('board');
+    if (boardEl) {
+      const rect = boardEl.getBoundingClientRect();
+      return axis === 'x' ? rect.width / this.board.cols : rect.height / this.board.rows;
+    }
+    return 48;
   }
 
   spawnBoosterFX(r, c, type) {
@@ -209,15 +222,13 @@ class Game {
     const startDrag = (clientX, clientY, pointerId = null) => {
       if (this.busy || this.moves <= 0) return;
 
-      const boardRect = boardEl.getBoundingClientRect();
-      const relX = clientX - boardRect.left;
-      const relY = clientY - boardRect.top;
-      if (relX < 0 || relY < 0 || relX > boardRect.width || relY > boardRect.height) return;
-
-      const colW = boardRect.width / this.board.cols;
-      const rowH = boardRect.height / this.board.rows;
-      const c = Math.floor(relX / colW);
-      const r = Math.floor(relY / rowH);
+      // Resolve the exact cell under the finger. Dividing the board rectangle
+      // by row/column counts is inaccurate when CSS grid gaps are present.
+      const hit = document.elementFromPoint(clientX, clientY);
+      const hitCell = hit && hit.closest ? hit.closest('.cell') : null;
+      if (!hitCell || !boardEl.contains(hitCell)) return;
+      const r = Number(hitCell.dataset.r);
+      const c = Number(hitCell.dataset.c);
       if (!this.board.inBounds(r, c)) return;
 
       const cell = this.board.grid[r][c];
@@ -242,16 +253,35 @@ class Game {
         return;
       }
 
-      const step = this.getStepPx();
       const sourceEl = this.getCellEl(r, c);
-      if (sourceEl) {
-        sourceEl.classList.add('dragging');
-        sourceEl.style.transform = 'translate3d(0px, 0px, 0) scale(1.12)';
-      }
+      if (!sourceEl) return;
+      const rect = sourceEl.getBoundingClientRect();
+
+      // A floating visual clone follows the finger. The real grid cell stays
+      // in its own slot, preventing it from painting over rows below it.
+      const dragGhost = sourceEl.cloneNode(true);
+      dragGhost.classList.remove('dragging', 'drag-neighbor', 'swap-move');
+      Object.assign(dragGhost.style, {
+        position: 'fixed',
+        left: `${rect.left}px`,
+        top: `${rect.top}px`,
+        width: `${rect.width}px`,
+        height: `${rect.height}px`,
+        margin: '0',
+        zIndex: '9999',
+        pointerEvents: 'none',
+        transform: 'translate3d(0,0,0)',
+        transition: 'none',
+        opacity: '0.98'
+      });
+      document.body.appendChild(dragGhost);
+      sourceEl.classList.add('drag-origin');
+      sourceEl.style.opacity = '0.28';
 
       this.dragState = {
         pointerId, r, c, startX: clientX, startY: clientY,
-        step, axis: null, target: null, sourceEl, targetEl: null, committed: false
+        axis: null, target: null, sourceEl, targetEl: null,
+        dragGhost, committed: false, moved: false
       };
     };
 
@@ -262,93 +292,104 @@ class Game {
 
       const dx = clientX - st.startX;
       const dy = clientY - st.startY;
-      if (!st.axis && (Math.abs(dx) > 4 || Math.abs(dy) > 4)) st.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+      if (!st.axis && (Math.abs(dx) > 5 || Math.abs(dy) > 5)) {
+        st.axis = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
+        st.moved = true;
+      }
+      if (!st.axis) return;
 
-      let offset = 0;
-      let nr = st.r, nc = st.c;
-      if (st.axis === 'x') {
-        const sign = dx >= 0 ? 1 : -1;
-        nc = st.c + sign;
-        if (!this.board.inBounds(nr, nc) || this.board.grid[nr][nc].kind === 'empty') {
-          offset = Math.max(-st.step * 0.28, Math.min(st.step * 0.28, dx));
-        } else {
-          offset = Math.max(-st.step, Math.min(st.step, dx));
-          st.target = { r: nr, c: nc };
-        }
-      } else if (st.axis === 'y') {
-        const sign = dy >= 0 ? 1 : -1;
-        nr = st.r + sign;
-        if (!this.board.inBounds(nr, nc) || this.board.grid[nr][nc].kind === 'empty') {
-          offset = Math.max(-st.step * 0.28, Math.min(st.step * 0.28, dy));
-        } else {
-          offset = Math.max(-st.step, Math.min(st.step, dy));
-          st.target = { r: nr, c: nc };
-        }
+      const stepX = this.getStepPx('x', st.r, st.c);
+      const stepY = this.getStepPx('y', st.r, st.c);
+      const step = st.axis === 'x' ? stepX : stepY;
+      const raw = st.axis === 'x' ? dx : dy;
+      const sign = raw >= 0 ? 1 : -1;
+      const nr = st.r + (st.axis === 'y' ? sign : 0);
+      const nc = st.c + (st.axis === 'x' ? sign : 0);
+      const inBounds = this.board.inBounds(nr, nc);
+      const nextCell = inBounds ? this.board.grid[nr][nc] : null;
+      const validNeighbor = !!nextCell && nextCell.kind === 'piece';
+      const offset = validNeighbor
+        ? Math.max(-step, Math.min(step, raw))
+        : Math.max(-step * 0.18, Math.min(step * 0.18, raw));
+
+      if (st.dragGhost) {
+        st.dragGhost.style.transform = `translate3d(${st.axis === 'x' ? offset : 0}px,${st.axis === 'y' ? offset : 0}px,0)`;
       }
 
-      if (st.sourceEl) {
-        if (st.axis === 'x') st.sourceEl.style.transform = `translate3d(${offset}px, 0, 0) scale(1.12)`;
-        if (st.axis === 'y') st.sourceEl.style.transform = `translate3d(0, ${offset}px, 0) scale(1.12)`;
-      }
-
-      const nextTargetEl = st.target ? this.getCellEl(st.target.r, st.target.c) : null;
+      const nextTargetEl = validNeighbor ? this.getCellEl(nr, nc) : null;
       if (st.targetEl && st.targetEl !== nextTargetEl) {
         st.targetEl.style.transform = '';
         st.targetEl.classList.remove('drag-neighbor');
         st.targetEl = null;
       }
 
+      st.target = validNeighbor ? { r: nr, c: nc } : null;
       if (nextTargetEl) {
-        nextTargetEl.classList.add('drag-neighbor');
-        if (st.axis === 'x') nextTargetEl.style.transform = `translate3d(${-offset}px, 0, 0)`;
-        if (st.axis === 'y') nextTargetEl.style.transform = `translate3d(0, ${-offset}px, 0)`;
         st.targetEl = nextTargetEl;
+        nextTargetEl.classList.add('drag-neighbor');
+        // The neighboring tile yields by the same measured grid pitch.
+        const opposite = -offset;
+        nextTargetEl.style.transform = st.axis === 'x'
+          ? `translate3d(${opposite}px,0,0)`
+          : `translate3d(0,${opposite}px,0)`;
       }
-
-      // Keep the tile attached to the finger while dragging. The swap is
-      // committed on pointer release, matching the familiar match-3 gesture.
     };
 
-    const endDrag = (clientX, clientY, pointerId = null) => {
+    const endDrag = (clientX, clientY, pointerId = null, cancelled = false) => {
       const st = this.dragState;
       if (!st) return;
+      if (!cancelled) moveDrag(clientX, clientY, pointerId);
       if (pointerId !== null && st.pointerId !== null && pointerId !== st.pointerId) return;
 
       const movedDist = Math.hypot(clientX - st.startX, clientY - st.startY);
       const target = st.target;
       const r1 = st.r, c1 = st.c;
-
       this.clearDragVisuals();
       this.dragState = null;
 
-      if (st.committed) return;
+      if (st.committed || cancelled) {
+        this.render();
+        return;
+      }
       if (movedDist < 10) {
         this.onCellTap(r1, c1);
-      } else if (target && movedDist >= st.step * 0.22) {
-        this.selected = null;
-        this.animateSwapAndCommit(r1, c1, target.r, target.c);
+      } else if (target && st.axis) {
+        const delta = st.axis === 'x'
+          ? Math.abs(clientX - st.startX)
+          : Math.abs(clientY - st.startY);
+        const threshold = (st.axis === 'x'
+          ? this.getStepPx('x', r1, c1)
+          : this.getStepPx('y', r1, c1)) * 0.24;
+        if (delta >= threshold) {
+          this.selected = null;
+          this.animateSwapAndCommit(r1, c1, target.r, target.c);
+        } else {
+          this.render();
+        }
       } else {
-        // A short/invalid swipe springs back smoothly.
         this.render();
       }
     };
 
     if (window.PointerEvent) {
       boardEl.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
         e.preventDefault();
         try { boardEl.setPointerCapture(e.pointerId); } catch (_) {}
         startDrag(e.clientX, e.clientY, e.pointerId);
       });
       boardEl.addEventListener('pointermove', (e) => {
+        if (!this.dragState) return;
         e.preventDefault();
         moveDrag(e.clientX, e.clientY, e.pointerId);
       });
-      const finishPointer = (e) => {
+      boardEl.addEventListener('pointerup', (e) => {
         e.preventDefault();
-        endDrag(e.clientX, e.clientY, e.pointerId);
-      };
-      boardEl.addEventListener('pointerup', finishPointer);
-      boardEl.addEventListener('pointercancel', finishPointer);
+        endDrag(e.clientX, e.clientY, e.pointerId, false);
+      });
+      boardEl.addEventListener('pointercancel', (e) => {
+        endDrag(e.clientX, e.clientY, e.pointerId, true);
+      });
     }
   }
 
@@ -358,18 +399,22 @@ class Game {
 
     const el1 = this.getCellEl(r1, c1);
     const el2 = this.getCellEl(r2, c2);
-    const step = this.getStepPx();
-    const dx = (c2 - c1) * step;
-    const dy = (r2 - r1) * step;
-
     if (el1 && el2) {
+      const a = el1.getBoundingClientRect();
+      const b = el2.getBoundingClientRect();
+      const dx = (b.left + b.width / 2) - (a.left + a.width / 2);
+      const dy = (b.top + b.height / 2) - (a.top + a.height / 2);
       el1.classList.add('swap-move');
       el2.classList.add('swap-move');
+      // Force the starting transforms to be committed before animating.
+      el1.style.transform = 'translate3d(0,0,0)';
+      el2.style.transform = 'translate3d(0,0,0)';
+      void el1.offsetWidth;
       requestAnimationFrame(() => {
-        el1.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(1.06)`;
-        el2.style.transform = `translate3d(${-dx}px, ${-dy}px, 0) scale(1.06)`;
+        el1.style.transform = `translate3d(${dx}px,${dy}px,0)`;
+        el2.style.transform = `translate3d(${-dx}px,${-dy}px,0)`;
       });
-      setTimeout(() => this.trySwap(r1, c1, r2, c2), 210);
+      setTimeout(() => this.trySwap(r1, c1, r2, c2), 230);
     } else {
       this.trySwap(r1, c1, r2, c2);
     }
@@ -378,9 +423,11 @@ class Game {
   clearDragVisuals() {
     const st = this.dragState;
     if (!st) return;
+    if (st.dragGhost) st.dragGhost.remove();
     if (st.sourceEl) {
-      st.sourceEl.classList.remove('dragging');
+      st.sourceEl.classList.remove('dragging', 'drag-origin');
       st.sourceEl.style.transform = '';
+      st.sourceEl.style.opacity = '';
       st.sourceEl.style.zIndex = '';
     }
     if (st.targetEl) {

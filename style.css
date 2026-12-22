@@ -163,3 +163,19 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;z-i
 @media(max-height:760px){.board-frame{gap:4px;padding:5px 5px 6px}.board-frame-top{min-height:15px;font-size:8px}}
 @media(max-width:380px){.app{padding-left:7px;padding-right:7px;gap:5px}.topbar{min-height:49px}.brand b{font-size:14px}.brand-crown{width:39px;height:39px}.quick-nav button{min-height:43px;font-size:9px}.quick-nav button span{font-size:8px}.board-wrap{padding:7px}.board-frame{padding:4px;gap:3px}.board-frame-top{font-size:7px;min-height:13px}.tool{min-width:52px;padding:6px 9px;font-size:14px}}
 @media(prefers-reduced-motion:reduce){.scene-spark,.pet-emoji{animation:none!important}.cell,.quick-nav button,.tool{transition:none!important}}
+
+
+/* V24 movement hotfix: keep the original board geometry and tile dimensions */
+.cell.drag-origin{
+  opacity:.28!important;
+  transform:none!important;
+}
+.cell.drag-neighbor{
+  z-index:30!important;
+  transition:none!important;
+}
+.cell.swap-move{
+  z-index:35!important;
+  transition:transform .23s cubic-bezier(.22,1,.36,1)!important;
+  will-change:transform;
+}

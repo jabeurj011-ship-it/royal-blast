@@ -86,3 +86,12 @@
 - إضافة إطار داخلي للوحة مع عنوان يتغير تلقائياً حسب العالم الحالي.
 - الحفاظ على محرك المطابقة والسحب والأهداف والمراحل والأدوات دون تغيير منطق اللعب.
 - الرسوم الحالية CSS/SVG ورموز؛ لم تُضف نماذج شخصيات ثلاثية الأبعاد أو رسومات بيئية مرسومة مستقلة.
+
+
+## V24 movement hotfix
+- Preserves the V24 layout, board width, tile size, colors, and level logic.
+- Uses an independent floating visual copy while dragging; the actual tile remains in its grid slot.
+- Finds the exact touched cell from the browser hit target rather than dividing the board rectangle, which can be inaccurate with grid gaps.
+- Measures the actual center-to-center distance between neighboring cells for swap animation.
+- Removes the enlarged drag/swap scaling and uses a smooth non-overshooting easing curve.
+- JavaScript syntax checked; touch behavior still requires confirmation on the target Android device.
