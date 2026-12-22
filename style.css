@@ -347,3 +347,8 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;z-i
   to { filter: brightness(1.28) saturate(1.3); }
 }
 .cell.pop-clear { transition: transform .18s ease, opacity .18s ease, filter .18s ease; }
+
+/* V28: FLIP is the only gravity animation; remove competing entrance animation. */
+.cell.drop-in { animation: none !important; }
+.cell { transition: transform .12s cubic-bezier(.16,.78,.24,1), opacity .10s ease, filter .10s ease; }
+.cell.swap-move { transition: transform .13s cubic-bezier(.16,.78,.24,1) !important; }

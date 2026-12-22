@@ -678,21 +678,22 @@ class Game {
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
 
         const rowsTravelled = Math.max(1, Math.round(Math.abs(dy) / step));
-        const duration = Math.max(190, Math.min(520, 155 + rowsTravelled * 48));
-        const delay = Math.min(70, c * 7);
-        maxDuration = Math.max(maxDuration, duration + delay);
+        // Fast, controlled gravity: short one-row drops, proportionally longer
+        // long falls, with no per-column delay and no visible bounce.
+        const duration = Math.max(105, Math.min(225, 78 + rowsTravelled * 27));
+        const delay = 0;
+        maxDuration = Math.max(maxDuration, duration);
         el.classList.remove('drop-in');
         el.style.zIndex = '20';
 
         if (typeof el.animate === 'function') {
           const animation = el.animate([
-            { transform: `translate3d(${dx}px, ${dy}px, 0) scale(.965)` },
-            { transform: `translate3d(${dx * .04}px, ${dy * .035}px, 0) scale(1.012)`, offset: .82 },
+            { transform: `translate3d(${dx}px, ${dy}px, 0) scale(.985)` },
             { transform: 'translate3d(0,0,0) scale(1)' }
           ], {
             duration,
             delay,
-            easing: 'cubic-bezier(.20,.72,.22,1)',
+            easing: 'cubic-bezier(.16,.78,.24,1)',
             fill: 'both'
           });
           animation.onfinish = () => {
@@ -705,7 +706,7 @@ class Game {
           el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(.965)`;
           void el.offsetWidth;
           requestAnimationFrame(() => {
-            el.style.transition = `transform ${duration}ms cubic-bezier(.20,.72,.22,1) ${delay}ms`;
+            el.style.transition = `transform ${duration}ms cubic-bezier(.16,.78,.24,1)`;
             el.style.transform = 'translate3d(0,0,0) scale(1)';
           });
           setTimeout(() => {

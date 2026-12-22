@@ -120,3 +120,21 @@
 - The saved vertical space is returned to the play area; board logic, tile dimensions, colors, levels, and matching rules are unchanged.
 - Updated cache-busting versions to V26.
 - Validation: JavaScript syntax checks passed. This package has not been device-tested on Android; verify on the target phone before treating the layout as final.
+
+
+## V27 — Natural cascades and glowing color bonus
+- Fixed falling-piece detection by comparing piece object identity before and after gravity. Newly generated pieces are animated from above even though render() consumes the old `dropped` marker.
+- Replaced the abrupt transform transition with a FLIP-style fall animation, distance-based duration, small column stagger, and a restrained landing settle.
+- Added exact 2x2 same-color square detection. Matching four pieces arranged as two on top and two directly beneath creates a glowing disco/color-clear bonus in the pivot cell.
+- Swapping the glowing bonus with a normal piece clears every piece of the swapped piece's color across the board.
+- The 2x2 bonus is separate from straight match-3 runs and five/six-piece cluster rewards.
+- Validation: JavaScript syntax checks and focused board-rule tests passed. Real Android touch/animation testing is still required.
+
+## V28 — Faster, more natural tile movement
+- Replaced the previous 190–520 ms fall timing with 105–225 ms timing based on fall distance.
+- Removed the per-column delay that made the board cascade appear to move slowly from side to side.
+- Removed the extra bounce/overshoot keyframe so tiles settle cleanly.
+- Disabled the competing CSS drop-in animation; FLIP is the single source of truth for gravity movement.
+- Tightened swap transitions to 130 ms.
+- Matching, bonus creation, and color-clear rules are unchanged from V27.
+- JavaScript syntax validation passed. This is not a device test.
