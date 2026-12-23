@@ -216,161 +216,38 @@ body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.2;z-i
   transform-origin:50% 50%;
   will-change:transform,opacity;
 }
+
+/* ============================================================
+   COLOR KINGDOM V35 — smooth swap, disco fix, landing polish
+   ============================================================ */
+/* Swap motion is driven entirely by Web Animations API in game.js.
+   These overrides remove the competing CSS transition that used to cut
+   the animation short at 155ms while CSS was still running to 230ms. */
+.cell.swap-move{
+  transition:none!important;
+  will-change:transform;
+}
+.cell.swap-move.dragging,
+.cell.swap-move.drag-origin{
+  opacity:1!important;
+}
+
+/* Clear animation polish (fallback non-WAAPI path only — the WAAPI path
+   in game.js uses inline styles and does not read this rule). */
 .cell.pop-clear{
-  z-index:25;
-  animation: crystalClear .19s cubic-bezier(.2,.8,.25,1) var(--clear-delay,0ms) both;
-}
-@keyframes crystalClear{
-  0%{transform:scale(1);opacity:1;filter:brightness(1) saturate(1.1)}
-  38%{transform:scale(1.13);opacity:1;filter:brightness(1.9) saturate(1.5)}
-  100%{transform:scale(.12) rotate(12deg);opacity:0;filter:brightness(2.2) saturate(1.8)}
-}
-.cell.c0{
-  background:radial-gradient(circle at 32% 18%,#fff 0%,#ffc0cf 12%,#ff315e 42%,#e0003b 72%,#850027 100%);
-  box-shadow:0 4px 0 #76001d,0 0 19px rgba(255,35,83,.58),inset 0 2px 4px #fff,inset 0 -5px 8px #71001c77;
-}
-.cell.c1{
-  background:radial-gradient(circle at 32% 18%,#fff 0%,#b8ffed 12%,#00e5ad 42%,#00a17d 72%,#00483d 100%);
-  box-shadow:0 4px 0 #005443,0 0 19px rgba(0,235,177,.55),inset 0 2px 4px #fff,inset 0 -5px 8px #004b3d77;
-}
-.cell.c2{
-  background:radial-gradient(circle at 32% 18%,#fff 0%,#c1edff 12%,#268dff 42%,#174ed4 72%,#10266f 100%);
-  box-shadow:0 4px 0 #102d82,0 0 20px rgba(45,151,255,.6),inset 0 2px 4px #fff,inset 0 -5px 8px #071e6a77;
-}
-.cell.c3{
-  background:radial-gradient(circle at 32% 18%,#fff 0%,#fff8b8 12%,#ffd02e 42%,#f08a08 72%,#793b05 100%);
-  box-shadow:0 4px 0 #874300,0 0 20px rgba(255,194,35,.6),inset 0 2px 4px #fff,inset 0 -5px 8px #74390077;
-}
-@media(prefers-reduced-motion:reduce){
-  .cell.pop-clear{animation-duration:.01ms!important;animation-delay:0ms!important}
+  transition:transform .14s cubic-bezier(.2,.72,.25,1),
+             opacity .14s ease,
+             filter .14s ease;
 }
 
-
-/* COLOR KINGDOM V26 — compact mobile controls, more room for the board */
-@media (max-width: 599px) {
-  .app {
-    gap: 5px;
-    padding: 6px 8px 6px;
-  }
-  .topbar {
-    min-height: 48px;
-    padding: 2px 5px;
-  }
-  .brand-crown {
-    width: 40px;
-    height: 40px;
-    font-size: 23px;
-  }
-  .quick-nav {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 5px;
-  }
-  .quick-nav button {
-    min-height: 37px;
-    height: 37px;
-    padding: 4px 3px;
-    flex-direction: row;
-    gap: 5px;
-    font-size: 12px;
-    line-height: 1;
-    border-radius: 11px;
-    box-shadow: 0 2px 0 #07152f, inset 0 1px 1px #ffffff55;
-  }
-  .quick-nav button span {
-    font-size: 10px;
-    line-height: 1;
-  }
-  .hud {
-    min-height: 60px;
-    padding: 5px 8px;
-    border-radius: 16px;
-  }
-  .avatar {
-    width: 41px;
-    height: 41px;
-    font-size: 23px;
-  }
-  .moves { font-size: 24px; }
-  .score-bar {
-    min-height: 29px;
-    padding: 4px 9px;
-    font-size: 10px;
-  }
-  .dock {
-    padding: 6px 5px;
-    border-radius: 16px;
-  }
-  .tool {
-    min-height: 39px;
-    min-width: 55px;
-    padding: 6px 10px;
-  }
-  .hint-line {
-    min-height: 15px;
-    font-size: 9px;
-    margin-top: -1px;
-  }
+/* Soft glow on landing for long falls (mirrors the WAAPI squash keyframes
+   so the visual "weight" of landing is felt even on browsers that only
+   partially support WAAPI). */
+@keyframes landGlow{
+  0%  {box-shadow:0 4px 0 rgba(0,0,0,.34),0 0 0 rgba(255,255,180,0);}
+  50% {box-shadow:0 4px 0 rgba(0,0,0,.34),0 0 18px rgba(255,255,180,.55);}
+  100%{box-shadow:0 4px 0 rgba(0,0,0,.34),0 0 0 rgba(255,255,180,0);}
 }
-@media (max-height: 760px) and (max-width: 599px) {
-  .app { gap: 4px; padding-top: 4px; padding-bottom: 4px; }
-  .topbar { min-height: 43px; }
-  .brand-crown { width: 36px; height: 36px; }
-  .quick-nav button { min-height: 34px; height: 34px; }
-  .hud { min-height: 55px; padding: 3px 7px; }
-  .avatar { width: 37px; height: 37px; }
-  .score-bar { min-height: 26px; padding-block: 2px; }
-  .dock { padding-block: 4px; }
-  .tool { min-height: 35px; padding-block: 4px; }
+.cell.landed{
+  animation:landGlow .35s ease-out;
 }
-
-
-/* V27 — glowing color-clear reward */
-.cell.disco,.cell.color_orb {
-  position: relative;
-  overflow: visible;
-  border: 2px solid #fff5b8;
-  background: radial-gradient(circle at 35% 28%, #ffffff 0 8%, #fff7a8 16%, #f6a8ff 38%, #7c4dff 68%, #172b78 100%);
-  box-shadow: 0 0 8px #fff, 0 0 17px #e879f9, 0 0 28px #8b5cf6, inset 0 2px 7px #fff;
-  animation: colorOrbPulse 1.35s ease-in-out infinite alternate;
-}
-.cell.disco:before,.cell.color_orb:before {
-  content: "";
-  position: absolute;
-  inset: -5px;
-  border: 1.5px solid rgba(255,245,170,.85);
-  border-radius: inherit;
-  box-shadow: 0 0 12px #f0abfc;
-  pointer-events: none;
-}
-@keyframes colorOrbPulse {
-  from { filter: brightness(1) saturate(1.05); }
-  to { filter: brightness(1.28) saturate(1.3); }
-}
-.cell.pop-clear { transition: transform .18s ease, opacity .18s ease, filter .18s ease; }
-
-/* V28: FLIP is the only gravity animation; remove competing entrance animation. */
-.cell.drop-in { animation: none !important; }
-.cell { transition: transform .12s cubic-bezier(.16,.78,.24,1), opacity .10s ease, filter .10s ease; }
-.cell.swap-move { transition: transform .13s cubic-bezier(.16,.78,.24,1) !important; }
-
-/* V30 FINAL OVERRIDES — placed last to defeat legacy duplicate rules. */
-.cell.swap-move {
-  transition: transform 130ms cubic-bezier(.16,.78,.24,1) !important;
-  will-change: transform;
-}
-.cell.pop-clear {
-  animation: none !important;
-  transition: none !important;
-}
-.cell.drop-in {
-  animation: none !important;
-}
-.cell {
-  transition: transform 120ms cubic-bezier(.16,.78,.24,1), opacity 100ms ease, filter 100ms ease;
-}
-
-
-/* V31 — live finger-follow movement (SwipeMovement engine) */
-#board { touch-action: none; }
-.cell.dragging { transition: none !important; z-index: 45 !important; transform-origin: center; filter: brightness(1.14) saturate(1.12); }
-.cell.drag-neighbor { transition: none !important; z-index: 40 !important; filter: brightness(1.08); }

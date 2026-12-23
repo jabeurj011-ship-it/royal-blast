@@ -142,9 +142,6 @@ class Board {
     return runs;
   }
 
-  // Detect a compact 2x2 square: two matching pieces on the top row
-  // and two directly beneath them. This is intentionally stricter than
-  // a four-piece connected group or a straight line.
   findSquareMatches() {
     const squares = [];
     for (let r = 0; r < this.rows - 1; r++) {
@@ -205,7 +202,10 @@ class Board {
         const cell = this.grid[r][c];
         if (!cell) continue;
         if (cell.kind === 'empty') {
-          writeRow = r - 1;
+          // V35 FIX: Holes are barriers. Only reset the write cursor when it
+          // sits at the hole row. This keeps cleared cells above the hole
+          // fillable from above without lifting pieces past the barrier.
+          if (writeRow === r) writeRow = r - 1;
           continue;
         }
         if (cell.kind !== 'cleared') {

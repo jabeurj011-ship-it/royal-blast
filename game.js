@@ -102,6 +102,7 @@ class Game {
     this.xp = Math.max(0, Number(localStorage.getItem('color_kingdom_xp') || '0'));
     this.petLevel = Math.max(1, Number(localStorage.getItem('color_kingdom_pet_level') || '1'));
     this.eventProgress = Math.max(0, Number(localStorage.getItem('color_kingdom_event') || '0'));
+    this._swapAnims = null;
     this.bindUI();
     this.bindBoardInput();
     this.startLevel(this.levelIndex);
@@ -128,6 +129,7 @@ class Game {
     this.activeTool = null;
     this.selected = null;
     this.dragState = null;
+    this._swapAnims = null;
     this.busy = false;
     document.getElementById('modal').classList.add('hidden');
     this.updateWallet();
@@ -253,31 +255,60 @@ class Game {
     this.swipeMovement.bind();
   }
 
+  // V35: WAAPI-based swap that never cuts the animation short.
   animateSwapAndCommit(r1, c1, r2, c2) {
     if (this.busy) return;
     this.busy = true;
 
     const el1 = this.getCellEl(r1, c1);
     const el2 = this.getCellEl(r2, c2);
-    if (el1 && el2) {
-      const a = el1.getBoundingClientRect();
-      const b = el2.getBoundingClientRect();
-      const dx = (b.left + b.width / 2) - (a.left + a.width / 2);
-      const dy = (b.top + b.height / 2) - (a.top + a.height / 2);
-      el1.classList.add('swap-move');
-      el2.classList.add('swap-move');
-      // Force the starting transforms to be committed before animating.
-      el1.style.transform = 'translate3d(0,0,0)';
-      el2.style.transform = 'translate3d(0,0,0)';
-      void el1.offsetWidth;
-      requestAnimationFrame(() => {
-        el1.style.transform = `translate3d(${dx}px,${dy}px,0)`;
-        el2.style.transform = `translate3d(${-dx}px,${-dy}px,0)`;
-      });
-      setTimeout(() => this.trySwap(r1, c1, r2, c2), 155);
-    } else {
+
+    if (!el1 || !el2) {
       this.trySwap(r1, c1, r2, c2);
+      return;
     }
+
+    const a = el1.getBoundingClientRect();
+    const b = el2.getBoundingClientRect();
+    const dx = (b.left + b.width / 2) - (a.left + a.width / 2);
+    const dy = (b.top + b.height / 2) - (a.top + a.height / 2);
+
+    const duration = 170;
+    const easing = 'cubic-bezier(.22,.78,.25,1)';
+
+    el1.classList.add('swap-move');
+    el2.classList.add('swap-move');
+    el1.style.transition = 'none';
+    el2.style.transition = 'none';
+    el1.style.transform = 'translate3d(0,0,0)';
+    el2.style.transform = 'translate3d(0,0,0)';
+    void el1.offsetWidth;
+
+    const anim1 = el1.animate([
+      { transform: 'translate3d(0,0,0)' },
+      { transform: `translate3d(${dx}px,${dy}px,0)` }
+    ], { duration, easing, fill: 'forwards' });
+    const anim2 = el2.animate([
+      { transform: 'translate3d(0,0,0)' },
+      { transform: `translate3d(${-dx}px,${-dy}px,0)` }
+    ], { duration, easing, fill: 'forwards' });
+
+    Promise.all([anim1.finished, anim2.finished])
+      .catch(() => {})
+      .then(() => {
+        this._swapAnims = { el1, el2, anim1, anim2, dx, dy, duration };
+        this.trySwap(r1, c1, r2, c2);
+      });
+  }
+
+  _clearSwapAnims() {
+    const sa = this._swapAnims;
+    if (!sa) return;
+    try { sa.anim1.cancel(); } catch (_) {}
+    try { sa.anim2.cancel(); } catch (_) {}
+    sa.el1.classList.remove('swap-move');
+    sa.el2.classList.remove('swap-move');
+    this._swapAnims = null;
   }
 
   clearDragVisuals() {
@@ -341,36 +372,49 @@ class Game {
     this.animateSwapAndCommit(r1, c1, r, c);
   }
 
+  // V35: disco / color orb swap now consumes the orb itself, and invalid
+  // swaps bounce back with WAAPI so no CSS/JS race can cut the motion.
   trySwap(r1, c1, r2, c2) {
     const a = this.board.grid[r1][c1];
     const b = this.board.grid[r2][c2];
     if (!a || !b || a.kind !== 'piece' || b.kind !== 'piece') {
+      this._clearSwapAnims();
       this.busy = false;
       return;
     }
 
-    // A glowing color orb activates when swapped with a normal piece:
-    // every piece of the partner's color is cleared across the board.
+    // ===== Disco / color orb swap =====
     if (a.booster === 'disco' || b.booster === 'disco' || a.booster === 'color_orb' || b.booster === 'color_orb') {
-      const orb = a.booster === 'disco' || a.booster === 'color_orb'
+      const aIsOrb = a.booster === 'disco' || a.booster === 'color_orb';
+      const orb = aIsOrb
         ? { r: r1, c: c1, color: b.color }
         : { r: r2, c: c2, color: a.color };
+
       this.swapCells(r1, c1, r2, c2);
+      this._clearSwapAnims();
+
       const cleared = new Set();
       Boosters.trigger(this.board, orb.r, orb.c, 'disco', cleared, new Set(), orb.color);
+
+      // The orb piece itself has its own color (not the target color), so the
+      // disco sweep misses it. Add its NEW position to consume it correctly.
+      const orbNewKey = aIsOrb ? `${r2},${c2}` : `${r1},${c1}`;
+      cleared.add(orbNewKey);
+
       this.render();
       this.resolveMove([...cleared].map(k => k.split(',').map(Number)), true);
       return;
     }
 
+    // ===== Normal swap: test for matches =====
     this.swapCells(r1, c1, r2, c2);
 
     const runs = this.board.findMatch3Runs();
     const clusters = this.board.findConnectedClusters(5);
     const squares = this.board.findSquareMatches();
+
     if (runs.length > 0 || clusters.length > 0 || squares.length > 0) {
-      // Commit the visual swap before clearing so the matched pieces are
-      // displayed in their actual destination cells, as in classic match-3 games.
+      this._clearSwapAnims();
       this.render();
       this.moves--;
       this.pulseAvatar();
@@ -378,20 +422,49 @@ class Game {
       return;
     }
 
-    // Invalid swaps bounce back instead of snapping abruptly.
+    // ===== Invalid swap: bounce back with WAAPI =====
     this.swapCells(r1, c1, r2, c2);
-    const el1 = this.getCellEl(r1, c1);
-    const el2 = this.getCellEl(r2, c2);
-    [el1, el2].forEach(el => {
-      if (!el) return;
-      el.style.transition = 'transform 135ms cubic-bezier(.2,.78,.25,1)';
-      el.style.transform = 'translate3d(0,0,0) scale(1)';
-    });
-    setTimeout(() => {
-      this.render();
+
+    const sa = this._swapAnims;
+    if (sa) {
+      const { el1, el2, anim1, anim2, dx, dy } = sa;
+
+      // Freeze the current visual position, then cancel the forward animation.
+      el1.style.transform = `translate3d(${dx}px,${dy}px,0)`;
+      el2.style.transform = `translate3d(${-dx}px,${-dy}px,0)`;
+      try { anim1.cancel(); } catch (_) {}
+      try { anim2.cancel(); } catch (_) {}
+
+      const backDur = 140;
+      const backEase = 'cubic-bezier(.25,.75,.25,1)';
+
+      const back1 = el1.animate([
+        { transform: `translate3d(${dx}px,${dy}px,0)` },
+        { transform: 'translate3d(0,0,0)' }
+      ], { duration: backDur, easing: backEase, fill: 'forwards' });
+
+      const back2 = el2.animate([
+        { transform: `translate3d(${-dx}px,${-dy}px,0)` },
+        { transform: 'translate3d(0,0,0)' }
+      ], { duration: backDur, easing: backEase, fill: 'forwards' });
+
+      Promise.all([back1.finished, back2.finished])
+        .catch(() => {})
+        .then(() => {
+          el1.style.transform = '';
+          el2.style.transform = '';
+          try { back1.cancel(); } catch (_) {}
+          try { back2.cancel(); } catch (_) {}
+          el1.classList.remove('swap-move');
+          el2.classList.remove('swap-move');
+          this._swapAnims = null;
+          this.shakeCells([[r1, c1], [r2, c2]]);
+          this.busy = false;
+        });
+    } else {
       this.shakeCells([[r1, c1], [r2, c2]]);
       this.busy = false;
-    }, 145);
+    }
   }
 
   processMatches(runs, clusters, squares, pivot) {
@@ -477,8 +550,6 @@ class Game {
       const el = this.getCellEl(r, c);
       if (!el) return;
       if (typeof el.animate === 'function') {
-        // Do not add .pop-clear here: its CSS transition competes with WAAPI
-        // for transform/opacity and can make the motion look unchanged.
         el.style.transition = 'none';
         const animation = el.animate([
           { transform: 'scale(1) rotate(0deg)', opacity: 1, filter: 'brightness(1)' },
@@ -521,11 +592,10 @@ class Game {
     return positions;
   }
 
+  // V35: adds a subtle squash-recover on landing for long falls.
   animateBoardFall(previousPositions) {
     const boardEl = document.getElementById('board');
     const boardRect = boardEl.getBoundingClientRect();
-    // Measure the real centre-to-centre pitch from the rendered grid.
-    // Do not add a guessed gap: CSS grid gaps and tile sizes vary by viewport.
     const measuredStep = this.board.rows > 1 ? this.getStepPx('y', 0, 0) : 0;
     const sample = boardEl.querySelector('.cell:not(.empty)');
     const step = measuredStep > 0
@@ -553,15 +623,24 @@ class Game {
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
 
         const rowsTravelled = Math.max(1, Math.round(Math.abs(dy) / step));
-        const duration = Math.max(105, Math.min(205, 88 + rowsTravelled * 24));
+        const baseDuration = Math.max(105, Math.min(205, 88 + rowsTravelled * 24));
+        const bigFall = Math.abs(dy) > step * 1.4;
+        const duration = bigFall ? baseDuration + 30 : baseDuration;
+
         el.classList.remove('drop-in', 'pop-clear');
         el.style.zIndex = '20';
 
         if (typeof el.animate === 'function') {
-          const animation = el.animate([
+          const keyframes = bigFall ? [
+            { transform: `translate3d(${dx}px, ${dy}px, 0) scale(.985)` },
+            { transform: 'translate3d(0,0,0) scale(1.035,.93)', offset: 0.82 },
+            { transform: 'translate3d(0,0,0) scale(.99,1.01)', offset: 0.93 },
+            { transform: 'translate3d(0,0,0) scale(1)' }
+          ] : [
             { transform: `translate3d(${dx}px, ${dy}px, 0) scale(.985)` },
             { transform: 'translate3d(0,0,0) scale(1)' }
-          ], {
+          ];
+          const animation = el.animate(keyframes, {
             duration,
             easing: 'cubic-bezier(.16,.78,.24,1)',
             fill: 'both'
@@ -590,7 +669,6 @@ class Game {
         }
       }
     }
-    // The cascade engine awaits this promise before scanning for the next match.
     return Promise.all(animations);
   }
 
