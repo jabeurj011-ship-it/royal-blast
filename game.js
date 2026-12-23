@@ -472,13 +472,15 @@ class Game {
 
   animateClear(coords) {
     const duration = 132;
+    const animations = [];
     coords.forEach(([r, c]) => {
       const el = this.getCellEl(r, c);
       if (!el) return;
-      el.classList.add('pop-clear');
       if (typeof el.animate === 'function') {
+        // Do not add .pop-clear here: its CSS transition competes with WAAPI
+        // for transform/opacity and can make the motion look unchanged.
         el.style.transition = 'none';
-        el.animate([
+        const animation = el.animate([
           { transform: 'scale(1) rotate(0deg)', opacity: 1, filter: 'brightness(1)' },
           { transform: 'scale(.16) rotate(9deg)', opacity: 0, filter: 'brightness(2)' }
         ], {
@@ -486,9 +488,16 @@ class Game {
           easing: 'cubic-bezier(.2,.72,.25,1)',
           fill: 'forwards'
         });
+        animations.push(animation.finished.catch(() => {}).then(() => {
+          try { animation.cancel(); } catch (_) {}
+          el.style.transition = '';
+        }));
+      } else {
+        el.classList.add('pop-clear');
+        animations.push(new Promise(resolve => setTimeout(() => resolve(), 185)));
       }
     });
-    return duration;
+    return Promise.all(animations);
   }
 
   resolveMove(cells, spendMove) {
@@ -517,7 +526,7 @@ class Game {
     const boardRect = boardEl.getBoundingClientRect();
     const sample = boardEl.querySelector('.cell:not(.empty)');
     const step = sample ? sample.getBoundingClientRect().height + 5 : 48;
-    let maxDuration = 0;
+    const animations = [];
 
     for (let r = 0; r < this.board.rows; r++) {
       for (let c = 0; c < this.board.cols; c++) {
@@ -534,19 +543,13 @@ class Game {
           dx = before.x - nowX;
           dy = before.y - nowY;
         } else {
-          // New pieces (including a newly-created bonus) enter from above.
-          // Do not rely on piece.dropped: render() consumes that flag.
           dy = -(r + 1) * step;
         }
         if (Math.abs(dx) < 1 && Math.abs(dy) < 1) continue;
 
         const rowsTravelled = Math.max(1, Math.round(Math.abs(dy) / step));
-        // Fast, controlled gravity: short one-row drops, proportionally longer
-        // long falls, with no per-column delay and no visible bounce.
-        const duration = Math.max(98, Math.min(188, 76 + rowsTravelled * 22));
-        const delay = 0;
-        maxDuration = Math.max(maxDuration, duration);
-        el.classList.remove('drop-in');
+        const duration = Math.max(105, Math.min(205, 88 + rowsTravelled * 24));
+        el.classList.remove('drop-in', 'pop-clear');
         el.style.zIndex = '20';
 
         if (typeof el.animate === 'function') {
@@ -555,32 +558,35 @@ class Game {
             { transform: 'translate3d(0,0,0) scale(1)' }
           ], {
             duration,
-            delay,
             easing: 'cubic-bezier(.16,.78,.24,1)',
             fill: 'both'
           });
-          animation.onfinish = () => {
-            animation.cancel();
+          animations.push(animation.finished.catch(() => {}).then(() => {
+            try { animation.cancel(); } catch (_) {}
             el.style.zIndex = '';
             el.style.transform = '';
-          };
+          }));
         } else {
-          el.style.transition = 'none';
-          el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(.965)`;
-          void el.offsetWidth;
-          requestAnimationFrame(() => {
-            el.style.transition = `transform ${duration}ms cubic-bezier(.16,.78,.24,1)`;
-            el.style.transform = 'translate3d(0,0,0) scale(1)';
-          });
-          setTimeout(() => {
-            el.style.transition = '';
-            el.style.transform = '';
-            el.style.zIndex = '';
-          }, duration + delay + 40);
+          animations.push(new Promise(resolve => {
+            el.style.transition = 'none';
+            el.style.transform = `translate3d(${dx}px, ${dy}px, 0) scale(.965)`;
+            void el.offsetWidth;
+            requestAnimationFrame(() => {
+              el.style.transition = `transform ${duration}ms cubic-bezier(.16,.78,.24,1)`;
+              el.style.transform = 'translate3d(0,0,0) scale(1)';
+            });
+            setTimeout(() => {
+              el.style.transition = '';
+              el.style.transform = '';
+              el.style.zIndex = '';
+              resolve();
+            }, duration + 40);
+          }));
         }
       }
     }
-    return maxDuration;
+    // The cascade engine awaits this promise before scanning for the next match.
+    return Promise.all(animations);
   }
 
   applyClearAndGravity(cells, spawns) {

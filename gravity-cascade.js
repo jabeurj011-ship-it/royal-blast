@@ -14,18 +14,28 @@ class GravityCascade {
     if (this.running) return;
     this.running = true;
     this.combo = 0;
+    // Resolve from real animation completion, not guessed timer durations.
     this._applyAndContinue(coords, spawns, pivot);
   }
 
-  _applyAndContinue(coords, spawns, pivot) {
-    const clearDuration = coords.length ? (this.opts.animateClear?.(coords) || 0) : 0;
-    setTimeout(() => {
-      const fallDuration = this.opts.onClearCells?.(coords, spawns) || 0;
-      setTimeout(() => this._checkForCascades(pivot), Math.max(0, fallDuration) + 16);
-    }, Math.max(0, clearDuration));
+  async _applyAndContinue(coords, spawns, pivot) {
+    try {
+      if (coords.length && this.opts.animateClear) {
+        await Promise.resolve(this.opts.animateClear(coords));
+      }
+      if (this.opts.onClearCells) {
+        await Promise.resolve(this.opts.onClearCells(coords, spawns));
+      }
+      await this._checkForCascades(pivot);
+    } catch (error) {
+      this.running = false;
+      this.combo = 0;
+      this.opts.onError?.(error);
+      this.opts.onSettled?.();
+    }
   }
 
-  _checkForCascades(pivot) {
+  async _checkForCascades(pivot) {
     const runs = this.opts.findMatch3Runs?.() || [];
     const clusters = this.opts.findClusters?.(this.opts.minClusterSize) || [];
     const squares = this.opts.findSquares?.() || [];
@@ -41,7 +51,7 @@ class GravityCascade {
     this.opts.onCascadeStep?.(this.combo);
     const { coords, spawns } = this._collectClearsAndSpawns(runs, clusters, squares, pivot);
     const nextPivot = this._pickPivot(clusters, squares, runs, pivot);
-    this._applyAndContinue(coords, spawns, nextPivot);
+    await this._applyAndContinue(coords, spawns, nextPivot);
   }
 
   _collectClearsAndSpawns(runs, clusters, squares, pivot) {

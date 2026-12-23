@@ -156,3 +156,11 @@
 - Added `Board.applyGravity(sanitize = true)`; cascade resolution calls `applyGravity(false)` so newly formed matches are not erased before detection.
 - Cascade checks begin after the actual fall animation duration; no extra artificial pause is inserted between cascade steps.
 - JavaScript syntax and focused cascade logic tests passed; Android touch/visual testing remains required.
+
+
+## V33 — Animation Synchronization Fix
+- Replaced estimated cascade timers with Promise-based sequencing that waits for the actual clear and gravity animations to finish.
+- Removed the competing `.pop-clear` CSS transition from the Web Animations API path; it previously animated the same transform/opacity properties at the same time.
+- Gravity fall now resolves only when all tile animations have completed, before the next cascade scan begins.
+- Preserves V32 board logic, swipe input, square 2×2 disco bonus, boosters, and level content.
+- JavaScript and cascade logic checks pass; real Android touch/visual testing is still required.
