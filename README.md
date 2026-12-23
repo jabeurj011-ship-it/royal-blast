@@ -1,4 +1,4 @@
-# مملكة الألوان — COLOR KINGDOM v19
+# مملكة الألوان — COLOR KINGDOM v34
 
 نسخة مطوّرة من لعبة المطابقة الأصلية، مع الحفاظ على محرك اللوحة واللمس والسحب.
 
@@ -164,3 +164,11 @@
 - Gravity fall now resolves only when all tile animations have completed, before the next cascade scan begins.
 - Preserves V32 board logic, swipe input, square 2×2 disco bonus, boosters, and level content.
 - JavaScript and cascade logic checks pass; real Android touch/visual testing is still required.
+
+
+## V34 — إصلاح دقة السحب والسقوط
+- إصلاح سلوك رفع الإصبع: لا يتم تبديل القطع عند سحب قصير؛ يجب بلوغ نصف المسافة الفعلية بين مركزي الخانتين، ما لم يكن السحب قد اعتمد مسبقاً أثناء الحركة.
+- إصلاح حساب بداية سقوط القطع الجديدة: أصبح محرك FLIP يقيس المسافة الحقيقية بين مركزي صفين متجاورين بعد الرسم، بدلاً من إضافة فجوة ثابتة غير مطابقة لتخطيط CSS.
+- الحفاظ على أحجام القطع والألوان وقواعد المطابقة والـ2×2 Disco والـ100 مرحلة دون تغيير.
+- الاختبارات: فحص صياغة جميع ملفات JavaScript، واختبار سحب أقل من نصف خانة/أكثر من نصف خانة، وفحص ربط الملفات وسلامة الأرشيف.
+- لم يكتمل اختبار بصري في متصفح حقيقي أو على هاتف Android؛ يجب التحقق من الإحساس الحركي على الجهاز المستهدف.

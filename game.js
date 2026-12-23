@@ -524,8 +524,13 @@ class Game {
   animateBoardFall(previousPositions) {
     const boardEl = document.getElementById('board');
     const boardRect = boardEl.getBoundingClientRect();
+    // Measure the real centre-to-centre pitch from the rendered grid.
+    // Do not add a guessed gap: CSS grid gaps and tile sizes vary by viewport.
+    const measuredStep = this.board.rows > 1 ? this.getStepPx('y', 0, 0) : 0;
     const sample = boardEl.querySelector('.cell:not(.empty)');
-    const step = sample ? sample.getBoundingClientRect().height + 5 : 48;
+    const step = measuredStep > 0
+      ? measuredStep
+      : (sample ? sample.getBoundingClientRect().height : boardRect.height / this.board.rows);
     const animations = [];
 
     for (let r = 0; r < this.board.rows; r++) {

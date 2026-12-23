@@ -113,13 +113,18 @@ class SwipeMovement {
     if (!cancelled) this.move(e);
     // move() may have committed and cleared the state.
     if (this.dragState !== s) return;
-    const distance = Math.hypot(e.clientX - s.startX, e.clientY - s.startY);
+    const dx = e.clientX - s.startX;
+    const dy = e.clientY - s.startY;
+    const distance = Math.hypot(dx, dy);
     const target = s.target;
+    const axisDistance = s.axis === 'x' ? Math.abs(dx) : s.axis === 'y' ? Math.abs(dy) : 0;
+    const step = s.axis ? this.opts.getStepPx(s.axis, s.r, s.c) : 0;
+    const crossedCommitThreshold = !!target && step > 0 && axisDistance >= step * 0.5;
     this.clearVisuals(s);
     this.dragState = null;
     if (cancelled) return;
     if (distance < 10) this.opts.onTap?.(s.r, s.c);
-    else if (target) this.opts.onSwap(s.r, s.c, target.r, target.c);
+    else if (crossedCommitThreshold) this.opts.onSwap(s.r, s.c, target.r, target.c);
   }
 
   clearVisuals(s) {
